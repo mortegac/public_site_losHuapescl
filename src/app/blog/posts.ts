@@ -180,8 +180,8 @@ const basePosts: Post[] = [
     dateDisplay: '12 de noviembre de 2026',
     author: AUTHOR,
     heroImage: {
-      src: '/images/gastronomia-asado.jpg',
-      alt: 'Asado acampado con carne al palo sobre fuego de leña en el Fundo Los Huapes',
+      src: '/images/blog/asado-acampado-gastronomia-de-campo.jpg',
+      alt: 'Fuentes de greda con cordero y estomaguillo asados sobre la parrilla en el Fundo Los Huapes',
     },
     lead: 'El asado acampado es la experiencia gastronómica del Fundo Los Huapes, en la Región de Los Ríos: una comida de campo preparada con fuego de leña por De la Hoguera, que se puede agregar a cualquiera de los programas del fundo por $40.000 por persona. El plato de fondo son cordero y estomaguillo de vacuno al palo —aproximadamente 500 gramos por persona—, precedidos por un picoteo con choripán, crudo estilo valdiviano, empanaditas de pino y de queso, pan amasado, sopaipillas, pebre y chancho en piedra. La mesa se completa con ensalada chilena, papas asadas al merquén con mantequilla y, de postre, mote con huesillos o leche asada con café de grano. Para recibir al grupo hay sangría, cervezas, vinos, jugos naturales y bebidas. Es el cierre de la jornada después de la cabalgata o la bajada en balsa, en una mesa larga para compartir.',
     blocks: [
