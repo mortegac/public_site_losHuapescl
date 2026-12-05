@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+Marketing site for **Fundo Los Huapes** (horseback-riding + gastronomy tourism, southern Chile). Content is in Spanish.
+
 ## Commands
 
 ```bash
@@ -11,39 +13,56 @@ npm run lint   # ESLint
 npm run start  # production server
 ```
 
+No test setup. Verify changes with `npm run build` (catches type + route errors).
+
 ## Architecture
 
-Next.js 16.4.3 App Router, React 19, Tailwind CSS v4, deployed as a static site.
+Next.js 16 App Router, React 19, Tailwind CSS v4, TypeScript. Deployed to Vercel. All routes static except `/api/reservas`.
 
-**Routes** — all static (○) except `/api/reservas` (ƒ dynamic, uses Resend for email):
+`next.config.ts` enables `cacheComponents` and `partialPrefetching` — new-ish Next features; see "Gotchas".
+
+### Layout
+
 ```
-src/app/
-  page.tsx                 # homepage
-  programas/               # program listing + 4 sub-pages (cabalgata-picoteo, potrero-al-rio, rio-al-potrero, travesia-san-pedro)
-  gastronomia/
-  el-entorno/
-  para-agencias/
-  api/reservas/route.ts    # POST → Resend email
+src/app/         # routes (page.tsx per segment) + globals.css, layout.tsx
+src/components/   # shared components (HeroSlider, JsonLd, layout/, ui/)
+src/lib/          # jsonld.ts (structured data), utils.ts (cn() helper)
+public/images/    # all images
 ```
 
-**Server vs. Client** — Server Components by default. Only two files are `'use client'`:
-- `src/app/HeroAnimated.tsx` — framer-motion hero animations
-- `src/app/RevealOnScroll.tsx` — framer-motion scroll reveals
+Routes: `/`, `/programas` + 4 program sub-pages, `/gastronomia`, `/el-entorno`, `/para-agencias`, `/blog` + `/blog/[slug]`, `/reservar`, `/gracias`, `/preguntas-frecuentes`, `/mapa-del-sitio`, plus `/privacidad` `/terminos`. `robots.ts` + `sitemap.ts` generate SEO files.
 
-**Styles** — Tailwind v4 tokens defined in `src/app/globals.css` via `@theme {}` (no `tailwind.config.js`):
+### Server vs. Client
+
+Server Components by default. `'use client'` only in: `components/HeroAnimated.tsx`, `components/HeroSlider.tsx`, `components/RevealOnScroll.tsx` (framer-motion), `components/layout/Navbar.tsx`, `app/para-agencias/AgencyForm.tsx`.
+
+### Blog
+
+Static content as typed TS objects — no CMS, no markdown. `src/app/blog/posts.ts` defines the `Post`/`PostBlock` types and aggregates per-area files (`posts-valdivia.ts`, `posts-futrono.ts`, `posts-panguipulli.ts`) into the `posts` array. `getPostBySlug`/`getAllCategories` drive the routes. Post bodies are block arrays (`h2` | `p` | `image` | `links`). Keep facts (prices, times, menus) consistent with the source pages they cite.
+
+### Reservations API
+
+`src/app/api/reservas/route.ts` — POST handler. Validates required fields (422 if missing), needs `RESEND_API_KEY` env var (503 if absent), sends email via dynamically-imported Resend to `reservas@loshuapes.cl`. Handles both JSON (fetch) and form-encoded (no-JS fallback → redirects with `?error=`) submissions. All user input is HTML-escaped before templating into the email body — preserve that when editing.
+
+### Styles
+
+Tailwind v4, tokens in `src/app/globals.css` via `@theme {}` (no `tailwind.config.js`):
 ```
-forest  #1A3428   ember  #C05C28   cream   #F4EFE4
-dark    #0D1207   gold   #B8944A   muted   #6B7260
+forest #1A3428   ember #C05C28   cream #F4EFE4
+dark   #0D1207   gold  #B8944A   muted #6B7260
 ```
-Fonts via `next/font`: `font-display` (Playfair Display), `font-body` (Source Serif 4), `font-ui` (DM Sans).
+Fonts via `next/font/google`: `--font-playfair` (Playfair Display, display), `--font-open-sans` (Open Sans, body + ui). `cn()` from `src/lib/utils.ts` merges classes (clsx + tailwind-merge).
 
-**Images** — all in `public/images/`, always use `next/image` with `fill` + `sizes`. Add `priority` on hero images.
+Design constraints: max page width 1280px, max text width 720px, border-radius ≤2px (sharp corners). See `DESIGN.md`.
 
-**JSON-LD** — structured data helpers in `src/lib/jsonld.ts`, injected via `src/app/JsonLd.tsx`.
+### Images & SEO
 
-## Key Gotchas
+- Images: `public/images/`, always `next/image` with `fill` + `sizes`; `priority` on hero images.
+- JSON-LD: helpers in `src/lib/jsonld.ts`, injected via `components/JsonLd.tsx`.
 
-- **`lucide-react` v1.62.0** — `Horse` does not exist. Use `Compass` for riding/cabalgata activities.
-- **Next.js 16.4.3 has breaking changes** — before writing new Next.js patterns, check `node_modules/next/dist/docs/` for current API.
-- **Tailwind v4** — no `tailwind.config.js`; extend tokens inside `@theme {}` in `globals.css`.
-- Max page width 1280px, max text width 720px. Border-radius 2px max (sharp corners).
+## Gotchas
+
+- **`lucide-react` v1.x** — `Horse` does not exist. Use `Compass` for riding/cabalgata.
+- **Next.js 16 breaking changes** — APIs differ from training data. Read the relevant guide in `node_modules/next/dist/docs/` before writing new Next.js patterns (see `AGENTS.md`).
+- **Tailwind v4** — no config file; extend tokens inside `@theme {}` in `globals.css`.
+- `AGENTS.md`'s nextjs-agent-rules block is regenerated by `next dev`; commit it with your work to keep the tree clean.
