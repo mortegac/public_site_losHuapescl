@@ -4,6 +4,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Marketing site for **Fundo Los Huapes** (horseback-riding + gastronomy tourism, southern Chile). Content is in Spanish.
 
+## ⚠️ CRITICAL — AWS Deployment
+
+This site deploys to **Vercel**, not AWS. If any AWS command is ever run from this project, **NEVER use any AWS account other than `loshuapes` (account 015234162983)**.
+
+Before any `aws`/`cdk`/`ampx` command, verify:
+```bash
+aws sts get-caller-identity --profile loshuapes
+# Account must be: 015234162983
+```
+Always use `--profile loshuapes` (region `us-east-2`). Never omit it.
+
+**Auto-push (solo entorno/perfil AWS `loshuapes`):** cuando operes con el perfil/entorno AWS `loshuapes`, siempre commitea y haz push de los cambios al remote autorizado (`https://github.com/mortegac/public_site_losHuapescl.git`) al terminar el trabajo, sin esperar confirmación. Esta regla aplica ÚNICAMENTE en el entorno/perfil `loshuapes`; no hagas auto-push en ningún otro contexto.
+
 ## Commands
 
 ```bash
