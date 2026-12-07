@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import JsonLd from '@/components/JsonLd'
 import { getTouristTripJsonLd, getFAQJsonLd, getBreadcrumbJsonLd } from '@/lib/jsonld'
+import { ReservaForm } from '@/components/ReservaForm'
 
 const BASE_URL = 'https://www.loshuapes.cl'
 const PROGRAM_URL = `${BASE_URL}/programas/rio-al-potrero`
@@ -455,156 +456,32 @@ export default function RioAlPotreroPage() {
               Reservar este programa
             </h2>
             <p className="font-body text-dark/60 mb-10">
-              Completa el formulario y te contactamos en menos de 24 horas para confirmar
-              disponibilidad y detalles.
+              Elige una fecha disponible y completa el formulario. Te contactamos en menos de
+              24 horas para confirmar tu reserva.
             </p>
 
-            <form action="/api/reservas" method="POST" className="space-y-6">
-              <input type="hidden" name="programa" value="Del Río al Potrero" />
+            <ReservaForm
+              programaSlug="rio-al-potrero"
+              programaNombre="Del Río al Potrero"
+              precio="$180.000"
+              turnos={['DIA_COMPLETO']}
+              grupoMin={5}
+              grupoMax={10}
+              hasAsado={true}
+            />
 
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="nombre" className="block font-ui text-sm font-medium text-forest mb-2">
-                    Nombre completo <span className="text-ember">*</span>
-                  </label>
-                  <input
-                    id="nombre"
-                    name="nombre"
-                    type="text"
-                    required
-                    autoComplete="name"
-                    className="w-full rounded-lg border border-forest/20 bg-white px-4 py-3 font-body text-dark placeholder-muted/60 focus:border-ember focus:outline-none focus:ring-1 focus:ring-ember transition-colors duration-200"
-                    placeholder="Tu nombre"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="email" className="block font-ui text-sm font-medium text-forest mb-2">
-                    Correo electrónico <span className="text-ember">*</span>
-                  </label>
-                  <input
-                    id="email"
-                    name="email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    className="w-full rounded-lg border border-forest/20 bg-white px-4 py-3 font-body text-dark placeholder-muted/60 focus:border-ember focus:outline-none focus:ring-1 focus:ring-ember transition-colors duration-200"
-                    placeholder="tu@email.com"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="telefono" className="block font-ui text-sm font-medium text-forest mb-2">
-                    Teléfono / WhatsApp <span className="text-ember">*</span>
-                  </label>
-                  <input
-                    id="telefono"
-                    name="telefono"
-                    type="tel"
-                    required
-                    autoComplete="tel"
-                    className="w-full rounded-lg border border-forest/20 bg-white px-4 py-3 font-body text-dark placeholder-muted/60 focus:border-ember focus:outline-none focus:ring-1 focus:ring-ember transition-colors duration-200"
-                    placeholder="+56 9 1234 5678"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="fecha" className="block font-ui text-sm font-medium text-forest mb-2">
-                    Fecha tentativa <span className="text-ember">*</span>
-                  </label>
-                  <input
-                    id="fecha"
-                    name="fecha"
-                    type="date"
-                    required
-                    className="w-full rounded-lg border border-forest/20 bg-white px-4 py-3 font-body text-dark focus:border-ember focus:outline-none focus:ring-1 focus:ring-ember transition-colors duration-200"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="personas" className="block font-ui text-sm font-medium text-forest mb-2">
-                    Número de personas <span className="text-ember">*</span>
-                  </label>
-                  <input
-                    id="personas"
-                    name="personas"
-                    type="number"
-                    required
-                    min={5}
-                    max={10}
-                    className="w-full rounded-lg border border-forest/20 bg-white px-4 py-3 font-body text-dark placeholder-muted/60 focus:border-ember focus:outline-none focus:ring-1 focus:ring-ember transition-colors duration-200"
-                    placeholder="5 a 10"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="edades" className="block font-ui text-sm font-medium text-forest mb-2">
-                    Edades aproximadas de los participantes
-                  </label>
-                  <input
-                    id="edades"
-                    name="edades"
-                    type="text"
-                    className="w-full rounded-lg border border-forest/20 bg-white px-4 py-3 font-body text-dark placeholder-muted/60 focus:border-ember focus:outline-none focus:ring-1 focus:ring-ember transition-colors duration-200"
-                    placeholder="ej: 7, 9, 35, 38 años"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-ui text-sm font-medium text-forest mb-2">
-                  ¿Agregar asado acampado? (+$40.000 / persona)
-                </label>
-                <div className="flex gap-6">
-                  <label className="flex items-center gap-2 font-body text-dark cursor-pointer">
-                    <input type="radio" name="asado" value="si" className="accent-ember" />
-                    Sí
-                  </label>
-                  <label className="flex items-center gap-2 font-body text-dark cursor-pointer">
-                    <input type="radio" name="asado" value="no" defaultChecked className="accent-ember" />
-                    No
-                  </label>
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="mensaje" className="block font-ui text-sm font-medium text-forest mb-2">
-                  Mensaje (opcional)
-                </label>
-                <textarea
-                  id="mensaje"
-                  name="mensaje"
-                  rows={4}
-                  className="w-full rounded-lg border border-forest/20 bg-white px-4 py-3 font-body text-dark placeholder-muted/60 focus:border-ember focus:outline-none focus:ring-1 focus:ring-ember transition-colors duration-200 resize-none"
-                  placeholder="Requerimientos especiales, preguntas sobre el programa…"
-                />
-              </div>
-
-              <div className="flex items-start gap-3">
-                <input
-                  id="privacidad"
-                  name="privacidad"
-                  type="checkbox"
-                  required
-                  className="mt-1 accent-ember h-4 w-4 flex-shrink-0"
-                />
-                <label htmlFor="privacidad" className="font-body text-sm text-dark/70">
-                  He leído y acepto la{' '}
-                  <Link href="/privacidad" className="text-ember underline hover:text-ember/80">
-                    política de privacidad
-                  </Link>{' '}
-                  del Fundo Los Huapes. <span className="text-ember">*</span>
-                </label>
-              </div>
-
-              <Button type="submit" variant="primary" size="lg" className="w-full sm:w-auto">
-                Enviar consulta de reserva
-              </Button>
-            </form>
+            <noscript>
+              <form action="/api/reservas" method="POST" className="space-y-4 mt-8">
+                <input type="hidden" name="programa" value="Del Río al Potrero" />
+                <input name="nombre" type="text" required placeholder="Nombre" className="w-full border border-forest/20 px-4 py-3" />
+                <input name="apellidos" type="text" placeholder="Apellidos" className="w-full border border-forest/20 px-4 py-3" />
+                <input name="email" type="email" required placeholder="Email" className="w-full border border-forest/20 px-4 py-3" />
+                <input name="telefono" type="tel" required placeholder="Teléfono" className="w-full border border-forest/20 px-4 py-3" />
+                <input name="fecha" type="date" required className="w-full border border-forest/20 px-4 py-3" />
+                <input name="personas" type="number" required min={5} max={10} placeholder="Personas (5–10)" className="w-full border border-forest/20 px-4 py-3" />
+                <button type="submit" className="bg-ember text-cream font-ui px-8 py-4">Enviar</button>
+              </form>
+            </noscript>
           </div>
         </div>
       </section>
