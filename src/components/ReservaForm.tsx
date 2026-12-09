@@ -32,7 +32,7 @@ interface ReservaFormProps {
   hasAsado?: boolean
 }
 
-type FormState = 'idle' | 'loading' | 'success' | 'error'
+type FormState = 'idle' | 'loading' | 'success' | 'checkout' | 'error'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -146,6 +146,7 @@ export function ReservaForm({
   // Submit state
   const [formState, setFormState] = useState<FormState>('idle')
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null)
 
   // Fetch available dates on mount
   useEffect(() => {
@@ -209,6 +210,7 @@ export function ReservaForm({
       telefono: telefono.trim(),
       personas,
       programa: programaNombre,
+      programaSlug,
       mensaje: mensaje.trim(),
       consent: true,
     }
@@ -231,9 +233,22 @@ export function ReservaForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
-      const data = (await res.json()) as { success: boolean; error?: string }
+      const data = (await res.json()) as {
+        success: boolean
+        error?: string
+        checkoutUrl?: string | null
+      }
       if (data.success) {
-        setFormState('success')
+        if (data.checkoutUrl) {
+          setCheckoutUrl(data.checkoutUrl)
+          setFormState('checkout')
+          // Give the user a moment to read the state before redirecting
+          setTimeout(() => {
+            window.location.href = data.checkoutUrl!
+          }, 2000)
+        } else {
+          setFormState('success')
+        }
       } else {
         setFormState('error')
         setSubmitError(data.error ?? 'No se pudo enviar la solicitud.')
@@ -244,7 +259,37 @@ export function ReservaForm({
     }
   }
 
-  // ── Success state ────────────────────────────────────────────────────────
+  // ── Checkout redirect state ───────────────────────────────────────────────
+  if (formState === 'checkout' && checkoutUrl) {
+    return (
+      <div className="bg-forest text-cream p-8">
+        <p className="font-ui text-xs tracking-widest uppercase text-ember mb-4">
+          Reserva recibida
+        </p>
+        <h3 className="font-display text-2xl font-bold mb-3">
+          ¡Listo! Te redirigimos a MercadoPago
+        </h3>
+        <p className="font-body text-cream/80 mb-6 leading-relaxed">
+          Tu solicitud de reserva fue recibida. En unos segundos te llevamos a la
+          pasarela de pago para confirmar tu reserva.
+        </p>
+        <a
+          href={checkoutUrl}
+          className={cn(
+            'inline-flex items-center justify-center gap-2 font-ui font-semibold tracking-wide text-sm uppercase px-8 py-4 transition-colors duration-200',
+            'bg-ember text-cream hover:bg-ember/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-2'
+          )}
+        >
+          Ir a pagar con MercadoPago
+        </a>
+        <p className="mt-4 font-ui text-xs text-cream/50">
+          Si no eres redirigido automáticamente, haz clic en el botón de arriba.
+        </p>
+      </div>
+    )
+  }
+
+  // ── Success state (no checkout URL available) ─────────────────────────────
   if (formState === 'success') {
     return (
       <div className="bg-forest text-cream p-8">
@@ -272,6 +317,7 @@ export function ReservaForm({
             setMensaje('')
             setConsent(false)
             setErrors({})
+            setCheckoutUrl(null)
           }}
           className="font-ui text-sm text-ember hover:text-cream underline underline-offset-2 transition-colors"
         >

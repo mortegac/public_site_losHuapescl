@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { gql } from '@/lib/appsync'
+import { runCheckout } from '@/app/api/checkout/route'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -14,6 +15,7 @@ interface ReservaPayload {
   fecha: string
   personas: string | number
   programa?: string
+  programaSlug?: string
   programaFechaId?: string
   mensaje?: string
   agencia?: string
@@ -202,6 +204,37 @@ export async function POST(req: NextRequest) {
   }
 
   // ---------------------------------------------------------------------------
+  // Checkout: create ShoppingCart + MercadoPago preference (best-effort)
+  // ---------------------------------------------------------------------------
+  let checkoutUrl: string | null = null
+
+  if (clienteId && reservaId && body.programa) {
+    const personas = Number(body.personas)
+    // programaSlug may come from the form payload or be derived from programa name
+    // ReservaForm sends `programa` as the program name; we also check programaSlug
+    const programaSlug =
+      typeof body.programaSlug === 'string' && body.programaSlug.trim().length > 0
+        ? body.programaSlug.trim()
+        : null
+
+    if (programaSlug && programaSlug.length > 0 && personas >= 1) {
+      try {
+        const checkoutResult = await runCheckout({
+          reservaId,
+          clienteId,
+          email: String(body.email).trim(),
+          personas,
+          programaSlug,
+        })
+        checkoutUrl = checkoutResult.checkoutUrl
+      } catch (err) {
+        // Checkout failure must NOT block the email confirmation
+        console.error('[/api/reservas] Checkout error (non-fatal):', err)
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Send email via Resend
   // ---------------------------------------------------------------------------
   const apiKey = process.env.RESEND_API_KEY
@@ -259,6 +292,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: false, error: 'No se pudo enviar el mensaje.' }, { status: 500 })
   }
 
-  if (isFormPost) return formRedirect('')
-  return NextResponse.json({ success: true, reservaId: reservaId ?? null })
+  if (isFormPost) {
+    // For no-JS fallback: redirect to gracias; payment link will be lost but that's acceptable
+    return formRedirect('')
+  }
+  return NextResponse.json({
+    success: true,
+    reservaId: reservaId ?? null,
+    checkoutUrl: checkoutUrl ?? null,
+  })
 }
