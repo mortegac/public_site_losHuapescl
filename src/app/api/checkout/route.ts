@@ -1,200 +1,139 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { gql } from '@/lib/appsync'
+import { rateLimited, clientIp } from '@/lib/rate-limit'
 
 // ---------------------------------------------------------------------------
-// Types
+// SEGURIDAD: el checkout NO confía montos/cantidades del cliente. Todo (personas,
+// email, clienteId, programa, precio) se deriva de la Reserva en la base de datos.
+// El body solo aporta el reservaId.
 // ---------------------------------------------------------------------------
 
-interface CheckoutInput {
-  reservaId: string
-  clienteId: string
-  email: string
-  personas: number
-  programaSlug: string
+interface GetReservaData {
+  getReserva: {
+    id: string
+    personas: number | null
+    email: string | null
+    clienteId: string | null
+    programaId: string | null
+  } | null
 }
 
-interface ListProgramasData {
-  listProgramas: {
-    items: Array<{
-      id: string
-      slug: string
-      nombre: string
-      precioPersonaCLP: number
-    }>
-  }
+interface GetProgramaData {
+  getPrograma: { id: string; nombre: string; precioPersonaCLP: number | null } | null
 }
 
-interface CreateShoppingCartData {
-  createShoppingCart: { id: string }
-}
-
-interface CreateShoppingCartDetailData {
-  createShoppingCartDetail: { id: string }
-}
-
+interface CreateShoppingCartData { createShoppingCart: { id: string } }
+interface CreateShoppingCartDetailData { createShoppingCartDetail: { id: string } }
 interface MercadopagoStartData {
-  mercadopagoStart: {
-    preferenceId: string
-    initPoint: string
-    sandboxInitPoint: string | null
-  }
+  mercadopagoStart: { preferenceId: string; initPoint: string; sandboxInitPoint: string | null }
 }
 
-// ---------------------------------------------------------------------------
-// GraphQL
-// ---------------------------------------------------------------------------
-
-const LIST_PROGRAMAS_QUERY = `
-  query ListProgramas {
-    listProgramas {
-      items {
-        id
-        slug
-        nombre
-        precioPersonaCLP
-      }
-    }
+const GET_RESERVA_QUERY = `
+  query GetReserva($id: ID!) {
+    getReserva(id: $id) { id personas email clienteId programaId }
   }
 `
-
+const GET_PROGRAMA_QUERY = `
+  query GetPrograma($id: ID!) {
+    getPrograma(id: $id) { id nombre precioPersonaCLP }
+  }
+`
 const CREATE_CART_MUTATION = `
   mutation CreateCart($t: Float!, $c: ID) {
-    createShoppingCart(input: { totalPrice: $t, status: "PENDING", clienteId: $c }) {
-      id
-    }
+    createShoppingCart(input: { totalPrice: $t, status: "PENDING", clienteId: $c }) { id }
   }
 `
-
 const CREATE_DETAIL_MUTATION = `
   mutation CreateDetail($cart: ID!, $res: ID, $q: Int!, $a: Float!, $d: String!) {
-    createShoppingCartDetail(input: { cartId: $cart, reservaId: $res, quantity: $q, amount: $a, detail: $d }) {
-      id
-    }
+    createShoppingCartDetail(input: { cartId: $cart, reservaId: $res, quantity: $q, amount: $a, detail: $d }) { id }
   }
 `
-
 const MERCADOPAGO_START_MUTATION = `
   mutation StartPayment($amount: Float!, $email: String!, $clienteId: String, $glosa: String!, $cartId: String!) {
     mercadopagoStart(amount: $amount, email: $email, clienteId: $clienteId, glosa: $glosa, cartId: $cartId) {
-      preferenceId
-      initPoint
-      sandboxInitPoint
+      preferenceId initPoint sandboxInitPoint
     }
   }
 `
 
-// ---------------------------------------------------------------------------
-// Validation
-// ---------------------------------------------------------------------------
+export interface CheckoutResult { checkoutUrl: string }
 
-function validateInput(body: unknown): body is CheckoutInput {
-  if (!body || typeof body !== 'object') return false
-  const b = body as Record<string, unknown>
-  return (
-    typeof b.reservaId === 'string' && b.reservaId.trim().length > 0 &&
-    typeof b.clienteId === 'string' && b.clienteId.trim().length > 0 &&
-    typeof b.email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email) &&
-    typeof b.programaSlug === 'string' && b.programaSlug.trim().length > 0 &&
-    typeof b.personas === 'number' && Number.isInteger(b.personas) && b.personas >= 1
-  )
-}
+// Deriva todo desde la Reserva (server-side). El único input confiable es reservaId.
+export async function runCheckout(input: { reservaId: string }): Promise<CheckoutResult> {
+  const reservaData = await gql<GetReservaData>(GET_RESERVA_QUERY, { id: input.reservaId })
+  const reserva = reservaData.getReserva
+  if (!reserva) throw new Error(`reserva not found: ${input.reservaId}`)
 
-// ---------------------------------------------------------------------------
-// Core checkout logic — exported for reuse in /api/reservas
-// ---------------------------------------------------------------------------
+  const personas = Number(reserva.personas)
+  if (!Number.isInteger(personas) || personas < 1) throw new Error('reserva.personas invalid')
+  if (!reserva.email) throw new Error('reserva.email missing')
+  if (!reserva.programaId) throw new Error('reserva.programaId missing')
 
-export interface CheckoutResult {
-  checkoutUrl: string
-}
+  const programaData = await gql<GetProgramaData>(GET_PROGRAMA_QUERY, { id: reserva.programaId })
+  const programa = programaData.getPrograma
+  if (!programa) throw new Error('programa not found')
+  const precio = Number(programa.precioPersonaCLP)
+  if (!Number.isFinite(precio) || precio <= 0) throw new Error('programa price not configured')
 
-export async function runCheckout(input: CheckoutInput): Promise<CheckoutResult> {
-  // 1. Resolve programa price by slug
-  const programasData = await gql<ListProgramasData>(LIST_PROGRAMAS_QUERY)
-  const programa = programasData.listProgramas.items.find(
-    (p) => p.slug === input.programaSlug
-  )
+  const totalPrice = precio * personas
+  const glosa = `Reserva ${programa.nombre} x${personas}`
 
-  if (!programa) {
-    throw new Error(`Programa con slug "${input.programaSlug}" no encontrado`)
-  }
-
-  if (!programa.precioPersonaCLP || programa.precioPersonaCLP <= 0) {
-    throw new Error(`Precio no configurado para el programa "${input.programaSlug}"`)
-  }
-
-  const totalPrice = programa.precioPersonaCLP * input.personas
-  const glosa = `Reserva ${programa.nombre} x${input.personas}`
-
-  // 2. Create ShoppingCart
   const cartData = await gql<CreateShoppingCartData>(CREATE_CART_MUTATION, {
     t: totalPrice,
-    c: input.clienteId,
+    c: reserva.clienteId,
   })
   const cartId = cartData.createShoppingCart.id
 
-  // 3. Create ShoppingCartDetail
   await gql<CreateShoppingCartDetailData>(CREATE_DETAIL_MUTATION, {
     cart: cartId,
-    res: input.reservaId,
-    q: input.personas,
+    res: reserva.id,
+    q: personas,
     a: totalPrice,
     d: glosa,
   })
 
-  // 4. Start MercadoPago
   const mpData = await gql<MercadopagoStartData>(MERCADOPAGO_START_MUTATION, {
-    amount: totalPrice,
-    email: input.email,
-    clienteId: input.clienteId,
+    amount: totalPrice, // el Lambda igual recalcula desde el carro (anti-tampering)
+    email: reserva.email,
+    clienteId: reserva.clienteId,
     glosa,
     cartId,
   })
 
-  // Use sandboxInitPoint when available (MP test mode), fall back to initPoint
   const checkoutUrl =
-    mpData.mercadopagoStart.sandboxInitPoint ||
-    mpData.mercadopagoStart.initPoint
-
-  if (!checkoutUrl) {
-    throw new Error('MercadoPago no devolvió una URL de pago')
-  }
-
+    mpData.mercadopagoStart.sandboxInitPoint || mpData.mercadopagoStart.initPoint
+  if (!checkoutUrl) throw new Error('MercadoPago no devolvió URL de pago')
   return { checkoutUrl }
 }
 
-// ---------------------------------------------------------------------------
-// POST handler
-// ---------------------------------------------------------------------------
-
 export async function POST(req: NextRequest) {
+  if (rateLimited(clientIp(req))) {
+    return NextResponse.json({ success: false, error: 'Demasiadas solicitudes.' }, { status: 429 })
+  }
+
   let body: unknown
   try {
     body = await req.json()
   } catch {
-    return NextResponse.json(
-      { success: false, error: 'Formato de solicitud inválido.' },
-      { status: 400 }
-    )
+    return NextResponse.json({ success: false, error: 'Formato inválido.' }, { status: 400 })
   }
 
-  if (!validateInput(body)) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: 'Faltan campos obligatorios: reservaId, clienteId, email, personas, programaSlug.',
-      },
-      { status: 422 }
-    )
+  const reservaId =
+    body && typeof body === 'object' && typeof (body as Record<string, unknown>).reservaId === 'string'
+      ? ((body as Record<string, unknown>).reservaId as string).trim()
+      : ''
+  if (!reservaId) {
+    return NextResponse.json({ success: false, error: 'reservaId requerido.' }, { status: 422 })
   }
 
   try {
-    const result = await runCheckout(body)
+    const result = await runCheckout({ reservaId })
     return NextResponse.json({ success: true, checkoutUrl: result.checkoutUrl })
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Error desconocido'
-    console.error('[/api/checkout] Error:', err)
+    // No filtrar detalles internos al cliente.
+    console.error('[/api/checkout] error:', err)
     return NextResponse.json(
-      { success: false, error: `No se pudo iniciar el pago: ${message}` },
+      { success: false, error: 'No se pudo iniciar el pago. Intenta nuevamente o contáctanos.' },
       { status: 502 }
     )
   }

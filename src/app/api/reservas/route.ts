@@ -208,29 +208,14 @@ export async function POST(req: NextRequest) {
   // ---------------------------------------------------------------------------
   let checkoutUrl: string | null = null
 
-  if (clienteId && reservaId && body.programa) {
-    const personas = Number(body.personas)
-    // programaSlug may come from the form payload or be derived from programa name
-    // ReservaForm sends `programa` as the program name; we also check programaSlug
-    const programaSlug =
-      typeof body.programaSlug === 'string' && body.programaSlug.trim().length > 0
-        ? body.programaSlug.trim()
-        : null
-
-    if (programaSlug && programaSlug.length > 0 && personas >= 1) {
-      try {
-        const checkoutResult = await runCheckout({
-          reservaId,
-          clienteId,
-          email: String(body.email).trim(),
-          personas,
-          programaSlug,
-        })
-        checkoutUrl = checkoutResult.checkoutUrl
-      } catch (err) {
-        // Checkout failure must NOT block the email confirmation
-        console.error('[/api/reservas] Checkout error (non-fatal):', err)
-      }
+  // runCheckout deriva precio/personas/cliente desde la Reserva en DB (server-side);
+  // solo necesita el reservaId. Falla no-fatal: el email se envía igual.
+  if (reservaId) {
+    try {
+      const checkoutResult = await runCheckout({ reservaId })
+      checkoutUrl = checkoutResult.checkoutUrl
+    } catch (err) {
+      console.error('[/api/reservas] Checkout error (non-fatal):', err)
     }
   }
 
