@@ -143,22 +143,6 @@ export default function CabalgataPickoteoPage() {
       <JsonLd data={faqJsonLd} />
       <JsonLd data={breadcrumb} />
 
-      {/* ── Breadcrumb nav ── */}
-      <nav aria-label="Breadcrumb" className="bg-cream border-b border-forest/10 py-4">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <ol className="flex items-center gap-2 font-ui text-xs text-muted">
-            <li>
-              <Link href="/" className="hover:text-forest transition-colors">Inicio</Link>
-            </li>
-            <li aria-hidden="true">›</li>
-            <li>
-              <Link href="/programas" className="hover:text-forest transition-colors">Programas</Link>
-            </li>
-            <li aria-hidden="true">›</li>
-            <li className="text-forest font-medium">Cabalgata y Picoteo</li>
-          </ol>
-        </div>
-      </nav>
       {/* ── Hero ── */}
       <section className="relative bg-forest text-cream overflow-hidden pt-20 pb-16 lg:pt-28 lg:pb-24">
         <div className="absolute inset-0" aria-hidden="true">
@@ -211,6 +195,22 @@ export default function CabalgataPickoteoPage() {
         </div>
       </section>
 
+      {/* ── Breadcrumb nav ── */}
+      <nav aria-label="Breadcrumb" className="bg-cream border-b border-forest/10 py-4">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <ol className="flex items-center gap-2 font-ui text-xs text-muted">
+            <li>
+              <Link href="/" className="hover:text-forest transition-colors">Inicio</Link>
+            </li>
+            <li aria-hidden="true">›</li>
+            <li>
+              <Link href="/programas" className="hover:text-forest transition-colors">Programas</Link>
+            </li>
+            <li aria-hidden="true">›</li>
+            <li className="text-forest font-medium">Cabalgata y Picoteo</li>
+          </ol>
+        </div>
+      </nav>
       {/* ── Resumen del programa ── */}
       <section className="py-12 bg-cream border-b border-forest/10 lg:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
