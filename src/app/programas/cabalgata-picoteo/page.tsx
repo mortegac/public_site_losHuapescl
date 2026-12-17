@@ -411,32 +411,6 @@ export default function CabalgataPickoteoPage() {
         </div>
       </section>
 
-      {/* ── Galería ── */}
-      <section className="py-16 bg-cream lg:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="font-display text-3xl font-bold text-forest mb-10 lg:text-4xl">
-            Galería
-          </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {galleryItems.map((item, index) => (
-              <div
-                key={index}
-                className="group rounded-2xl overflow-hidden aspect-[4/3] relative"
-              >
-                <Image
-                  src={item.image}
-                  alt={item.alt}
-                  fill
-                  priority={index === 0}
-                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* ── FAQ ── */}
       <section className="py-16 bg-forest text-cream lg:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -501,6 +475,32 @@ export default function CabalgataPickoteoPage() {
                 <button type="submit" className="bg-ember text-cream font-ui px-8 py-4">Enviar</button>
               </form>
             </noscript>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Galería ── */}
+      <section className="py-16 bg-cream lg:py-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <h2 className="font-display text-3xl font-bold text-forest mb-10 lg:text-4xl">
+            Galería
+          </h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {galleryItems.map((item, index) => (
+              <div
+                key={index}
+                className="group rounded-2xl overflow-hidden aspect-[4/3] relative"
+              >
+                <Image
+                  src={item.image}
+                  alt={item.alt}
+                  fill
+                  priority={index === 0}
+                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                />
+              </div>
+            ))}
           </div>
         </div>
       </section>
