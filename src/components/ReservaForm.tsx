@@ -129,17 +129,12 @@ export function ReservaForm({
   const [fechasLoading, setFechasLoading] = useState(true)
   const [fechasError, setFechasError] = useState<string | null>(null)
 
-  // Form fields
+  // Form fields — SOLO datos de la experiencia. Los datos del titular se piden
+  // una sola vez en el paso "Mis datos" (checkout), no aquí.
   const [selectedFechaId, setSelectedFechaId] = useState<string>('')
-  const [nombre, setNombre] = useState('')
-  const [apellidos, setApellidos] = useState('')
-  const [email, setEmail] = useState('')
-  const [prefijo, setPrefijo] = useState('+56')
-  const [telefono, setTelefono] = useState('')
   const [personas, setPersonas] = useState(grupoMin)
   const [asado, setAsado] = useState(false)
   const [mensaje, setMensaje] = useState('')
-  const [consent, setConsent] = useState(false)
 
   // Validation errors
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -188,14 +183,8 @@ export function ReservaForm({
 
   function validate(): boolean {
     const next: Record<string, string> = {}
-    if (!nombre.trim()) next.nombre = 'Ingresa tu nombre'
-    if (!apellidos.trim()) next.apellidos = 'Ingresa tus apellidos'
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-      next.email = 'Ingresa un correo válido'
-    if (!telefono.trim()) next.telefono = 'Ingresa tu teléfono'
     if (personas < grupoMin || personas > grupoMax)
       next.personas = `El grupo debe ser entre ${grupoMin} y ${grupoMax} personas`
-    if (!consent) next.consent = 'Debes aceptar la política de privacidad'
     // Para agregar al carro se requiere una fecha disponible seleccionada.
     if (!selectedFecha) next.fecha = 'Selecciona una fecha disponible'
     setErrors(next)
@@ -213,17 +202,11 @@ export function ReservaForm({
 
     const payload: Record<string, unknown> = {
       programaSlug,
-      nombre: nombre.trim(),
-      apellidos: apellidos.trim(),
-      email: email.trim(),
-      prefijo: prefijo.trim(),
-      telefono: telefono.trim(),
       personas,
       programaFechaId: selectedFecha.id,
       fecha: selectedFecha.fecha,
       turno: selectedFecha.turno,
       mensaje: mensaje.trim(),
-      consent: true,
     }
     if (hasAsado) payload.asado = asado
 
@@ -397,90 +380,6 @@ export function ReservaForm({
         )}
       </div>
 
-      {/* ── Personal data ── */}
-      <div className="space-y-5">
-        <p className="font-ui text-xs tracking-widest uppercase text-ember">
-          Tus datos
-        </p>
-
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <Field id={id('nombre')} label="Nombre" required error={errors.nombre}>
-            <input
-              id={id('nombre')}
-              type="text"
-              autoComplete="given-name"
-              aria-required="true"
-              aria-describedby={errors.nombre ? `${id('nombre')}-error` : undefined}
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              placeholder="Tu nombre"
-              className={inputClass}
-            />
-          </Field>
-
-          <Field id={id('apellidos')} label="Apellidos" required error={errors.apellidos}>
-            <input
-              id={id('apellidos')}
-              type="text"
-              autoComplete="family-name"
-              aria-required="true"
-              aria-describedby={errors.apellidos ? `${id('apellidos')}-error` : undefined}
-              value={apellidos}
-              onChange={(e) => setApellidos(e.target.value)}
-              placeholder="Tus apellidos"
-              className={inputClass}
-            />
-          </Field>
-        </div>
-
-        <Field id={id('email')} label="Correo electrónico" required error={errors.email}>
-          <input
-            id={id('email')}
-            type="email"
-            autoComplete="email"
-            aria-required="true"
-            aria-describedby={errors.email ? `${id('email')}-error` : undefined}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="tu@email.com"
-            className={inputClass}
-          />
-        </Field>
-
-        <div className="grid grid-cols-[100px_1fr] gap-3">
-          <Field id={id('prefijo')} label="Prefijo">
-            <select
-              id={id('prefijo')}
-              value={prefijo}
-              onChange={(e) => setPrefijo(e.target.value)}
-              className={inputClass}
-            >
-              <option value="+56">+56 🇨🇱</option>
-              <option value="+54">+54 🇦🇷</option>
-              <option value="+51">+51 🇵🇪</option>
-              <option value="+57">+57 🇨🇴</option>
-              <option value="+1">+1 🇺🇸</option>
-              <option value="+34">+34 🇪🇸</option>
-              <option value="+55">+55 🇧🇷</option>
-            </select>
-          </Field>
-
-          <Field id={id('telefono')} label="Teléfono / WhatsApp" required error={errors.telefono}>
-            <input
-              id={id('telefono')}
-              type="tel"
-              autoComplete="tel"
-              aria-required="true"
-              aria-describedby={errors.telefono ? `${id('telefono')}-error` : undefined}
-              value={telefono}
-              onChange={(e) => setTelefono(e.target.value)}
-              placeholder="9 1234 5678"
-              className={inputClass}
-            />
-          </Field>
-        </div>
-      </div>
-
       {/* ── Program details ── */}
       <div className="space-y-5">
         <p className="font-ui text-xs tracking-widest uppercase text-ember">
@@ -556,34 +455,6 @@ export function ReservaForm({
             className={cn(inputClass, 'resize-none')}
           />
         </Field>
-      </div>
-
-      {/* ── Consent ── */}
-      <div>
-        <label className="flex items-start gap-3 cursor-pointer">
-          <input
-            id={id('consent')}
-            type="checkbox"
-            checked={consent}
-            onChange={(e) => setConsent(e.target.checked)}
-            aria-required="true"
-            aria-describedby={errors.consent ? `${id('consent')}-error` : undefined}
-            className="mt-1 accent-ember h-4 w-4 flex-shrink-0"
-          />
-          <span className="font-body text-sm text-dark/70">
-            He leído y acepto la{' '}
-            <Link href="/privacidad" className="text-ember underline hover:text-ember/80">
-              política de privacidad
-            </Link>{' '}
-            del Fundo Los Huapes.{' '}
-            <span className="text-ember" aria-hidden="true">*</span>
-          </span>
-        </label>
-        {errors.consent && (
-          <span id={`${id('consent')}-error`} role="alert" className="mt-1 block font-ui text-xs text-ember">
-            {errors.consent}
-          </span>
-        )}
       </div>
 
       {/* ── Submit ── */}

@@ -157,13 +157,7 @@ test.describe('flujo completo de reserva (backend real)', () => {
     }
     await dateButtons.first().click()
 
-    await page.getByPlaceholder('Tu nombre').fill('Test')
-    await page.getByPlaceholder('Tus apellidos').fill('E2E')
-    await page.getByPlaceholder('tu@email.com').fill('test-e2e@loshuapes.cl')
-    await page.getByPlaceholder('9 1234 5678').fill('999398171')
-    // Consent es el último checkbox del formulario.
-    await page.locator('input[type="checkbox"]').last().check()
-
+    // El formulario del programa ya NO pide datos personales (van en el checkout).
     await page.getByRole('button', { name: /Agregar a mi reserva/i }).click()
 
     // Debe navegar al carro (no quedarse en el programa ni ir a /reservar catálogo).
@@ -184,11 +178,7 @@ test.describe('flujo completo de reserva (backend real)', () => {
       test.skip(true, 'No hay fechas disponibles publicadas para el programa de prueba')
     }
     await dateButtons.first().click()
-    await page.getByPlaceholder('Tu nombre').fill('Test')
-    await page.getByPlaceholder('Tus apellidos').fill('E2E')
-    await page.getByPlaceholder('tu@email.com').fill('test-e2e@loshuapes.cl')
-    await page.getByPlaceholder('9 1234 5678').fill('999398171')
-    await page.locator('input[type="checkbox"]').last().check()
+    // Sin datos personales en el programa — se piden en el checkout.
     await page.getByRole('button', { name: /Agregar a mi reserva/i }).click()
     await expect(page).toHaveURL(/\/reservar\/carro/, { timeout: 20_000 })
 

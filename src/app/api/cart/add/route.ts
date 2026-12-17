@@ -1,16 +1,14 @@
 /**
  * POST /api/cart/add
  *
- * Paso "Mi reserva": pre-agenda una experiencia y la agrega al carro.
- * Server-side (sin MercadoPago, sin email): resuelve el programa por slug,
- * crea/reutiliza el Cliente, crea la Reserva, crea/reutiliza el ShoppingCart
- * (cookie HttpOnly lh_cart_id) + su ShoppingCartDetail, y recomputa el total.
- * Devuelve { cartId } y setea la cookie para que /reservar/carro lo lea.
+ * Paso "Mi reserva": agrega una experiencia (programa + fecha + personas + asado)
+ * al carro. NO pide datos personales — esos se solicitan una sola vez en el paso
+ * "Mis datos" (checkout). Server-side: resuelve el programa por slug, crea/reutiliza
+ * el ShoppingCart (cookie HttpOnly lh_cart_id) + una ShoppingCartDetail con un
+ * snapshot metaJson de la línea. El Cliente y las Reservas se crean al confirmar
+ * (Lambda createGuestOrder), con los datos del titular.
  *
- * SEGURIDAD: el precio/monto se computa desde Programa.precioPersonaCLP en DB,
- * nunca del cliente. estado/totalEstimado de la Reserva son campos ADMIN (no se
- * pueden fijar por api key). El total autoritativo final lo recomputa el Lambda
- * createGuestOrder al confirmar.
+ * SEGURIDAD: el precio/monto se computa desde Programa.precioPersonaCLP en DB.
  */
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -21,18 +19,12 @@ const ASADO_PRICE_PER_PERSON_CLP = 40000
 
 interface AddInput {
   programaSlug: string
-  nombre: string
-  apellidos?: string
-  email: string
-  prefijo?: string
-  telefono: string
   personas: number
   fecha: string
   programaFechaId?: string
   turno?: string
   asado?: boolean
   mensaje?: string
-  consent: boolean
 }
 
 interface ProgramaRec {
@@ -47,14 +39,8 @@ const LIST_PROGRAMAS = `
     listProgramas { items { id slug nombre precioPersonaCLP } }
   }
 `
-const CREATE_CLIENTE = `
-  mutation CreateCliente($input: CreateClienteInput!) { createCliente(input: $input) { id } }
-`
-const CREATE_RESERVA = `
-  mutation CreateReserva($input: CreateReservaInput!) { createReserva(input: $input) { id } }
-`
 const GET_CART = `
-  query GetCart($id: ID!) { getShoppingCart(id: $id) { id status totalPrice clienteId } }
+  query GetCart($id: ID!) { getShoppingCart(id: $id) { id status totalPrice } }
 `
 const CREATE_CART = `
   mutation CreateCart($input: CreateShoppingCartInput!) { createShoppingCart(input: $input) { id } }
@@ -71,12 +57,8 @@ function validate(body: unknown): body is AddInput {
   const b = body as Record<string, unknown>
   return (
     typeof b.programaSlug === 'string' && b.programaSlug.trim().length > 0 &&
-    typeof b.nombre === 'string' && b.nombre.trim().length > 0 &&
-    typeof b.email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim()) &&
-    typeof b.telefono === 'string' && b.telefono.trim().length > 0 &&
     typeof b.personas === 'number' && b.personas > 0 &&
-    typeof b.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.fecha.trim()) &&
-    b.consent === true
+    typeof b.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.fecha.trim())
   )
 }
 
@@ -86,7 +68,7 @@ async function resolvePrograma(slug: string): Promise<ProgramaRec | null> {
 }
 
 export async function POST(req: NextRequest) {
-  if (rateLimited(clientIp(req), 10, 60_000, 'cart-add')) {
+  if (rateLimited(clientIp(req), 15, 60_000, 'cart-add')) {
     return NextResponse.json(
       { success: false, error: 'Demasiadas solicitudes. Espera un momento.' },
       { status: 429 }
@@ -115,96 +97,55 @@ export async function POST(req: NextRequest) {
     const personas = Math.max(1, Math.floor(body.personas))
     const unit = Number(programa.precioPersonaCLP ?? 0)
     const amount = unit * personas + (body.asado ? ASADO_PRICE_PER_PERSON_CLP * personas : 0)
+    const fecha = body.fecha.trim()
 
     // 2) Carro existente (cookie) reutilizable, o nuevo.
     const cookieCartId = req.cookies.get('lh_cart_id')?.value?.trim()
     let cartId: string | undefined
-    let clienteId: string | undefined
     let prevTotal = 0
 
     if (cookieCartId) {
-      const cartData = await gql<{ getShoppingCart: { id: string; status: string; totalPrice: number | null; clienteId: string | null } | null }>(
-        GET_CART,
-        { id: cookieCartId }
+      const cartData = await gql<{ getShoppingCart: { id: string; status: string; totalPrice: number | null } | null }>(
+        GET_CART, { id: cookieCartId }
       )
       const cart = cartData.getShoppingCart
       if (cart && (cart.status === 'PENDING' || cart.status === 'DRAFT')) {
         cartId = cart.id
-        clienteId = cart.clienteId ?? undefined
         prevTotal = Number(cart.totalPrice ?? 0)
       }
     }
 
-    // 3) Cliente (reutiliza el del carro; si no, crea).
-    if (!clienteId) {
-      const cli = await gql<{ createCliente: { id: string } }>(CREATE_CLIENTE, {
-        input: {
-          nombre: body.nombre.trim(),
-          apellidos: (body.apellidos ?? '').trim(),
-          email: body.email.trim(),
-          telefono: body.telefono.trim(),
-          prefijo: (body.prefijo ?? '+56').trim(),
-          rut: '',
-        },
-      })
-      clienteId = cli.createCliente.id
-    }
-
-    // 4) Carro: crea si no había reutilizable.
     if (!cartId) {
       const created = await gql<{ createShoppingCart: { id: string } }>(CREATE_CART, {
-        input: { totalPrice: amount, status: 'PENDING', clienteId },
+        input: { totalPrice: amount, status: 'PENDING' },
       })
       cartId = created.createShoppingCart.id
     } else {
       await gql(UPDATE_CART, { input: { id: cartId, totalPrice: prevTotal + amount } })
     }
 
-    // 5) Reserva (pre-agenda). estado/totalEstimado son campos ADMIN → no se fijan aquí.
-    const fecha = body.fecha.trim()
-    const reservaInput: Record<string, unknown> = {
-      programaId: programa.id,
-      clienteId,
-      nombre: body.nombre.trim(),
-      apellidos: (body.apellidos ?? '').trim(),
-      email: body.email.trim(),
-      telefono: body.telefono.trim(),
-      prefijo: (body.prefijo ?? '+56').trim(),
-      personas,
-      asadoAcampado: Boolean(body.asado),
-      mensaje: body.mensaje ? body.mensaje.trim() : null,
-      fechaSolicitada: fecha,
-      consent: true,
-      source: 'web',
-      yearMonth: fecha.slice(0, 7),
-    }
-    if (body.programaFechaId) reservaInput.programaFechaId = String(body.programaFechaId)
-    if (body.turno) reservaInput.turno = body.turno
-
-    const reserva = await gql<{ createReserva: { id: string } }>(CREATE_RESERVA, { input: reservaInput })
-    const reservaId = reserva.createReserva.id
-
-    // 6) Línea del carro.
+    // 3) Línea del carro con snapshot (sin Reserva aún; se crea en el checkout).
     await gql(CREATE_DETAIL, {
       input: {
         cartId,
-        reservaId,
         tipo: 'PROGRAMA',
         quantity: personas,
         amount,
         detail: programa.nombre,
-        // Snapshot no sensible para el carro (la Reserva no es legible por api key).
         metaJson: JSON.stringify({
+          programaId: programa.id,
+          programaFechaId: body.programaFechaId ?? null,
           fecha,
           turno: body.turno ?? null,
           programaNombre: programa.nombre,
           unitPriceCLP: unit,
           asado: Boolean(body.asado),
+          mensaje: body.mensaje ? String(body.mensaje).trim() : null,
         }),
       },
     })
 
-    // 7) Cookie HttpOnly en path '/' (debe llegar a /reservar/* y /api/*).
+    // 4) Cookie HttpOnly en path '/' (llega a /reservar/* y /api/*).
     const res = NextResponse.json({ success: true, cartId })
     res.cookies.set('lh_cart_id', cartId, {
       httpOnly: true,

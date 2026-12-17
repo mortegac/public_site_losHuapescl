@@ -154,9 +154,6 @@ export default async function CheckoutPage() {
 
   return (
     <div className="min-h-screen bg-cream">
-      {/* Stepper */}
-      <ReservaStepper currentStep={3} />
-
       {/* Page header */}
       <div className="bg-forest text-cream py-10 lg:py-14">
         <div className="mx-auto max-w-4xl px-4 sm:px-6">
@@ -171,6 +168,9 @@ export default async function CheckoutPage() {
           </p>
         </div>
       </div>
+
+      {/* Stepper — debajo del encabezado */}
+      <ReservaStepper currentStep={3} />
 
       {/* Checkout form */}
       <div className="mx-auto max-w-4xl px-4 sm:px-6 py-10 lg:py-14">
