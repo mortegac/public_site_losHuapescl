@@ -4,7 +4,6 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import JsonLd from '@/components/JsonLd'
 import { getBreadcrumbJsonLd } from '@/lib/jsonld'
-import { ReservasCalendar } from '@/components/ReservasCalendar'
 
 // ---------------------------------------------------------------------------
 // Metadata
@@ -201,7 +200,7 @@ export default function ReservarPage() {
                   </div>
 
                   <Button href={programa.href} variant="primary" size="md" className="w-full">
-                    Reservar este programa
+                    Ver fechas
                   </Button>
                 </div>
               </article>
@@ -212,34 +211,6 @@ export default function ReservarPage() {
             <strong className="text-dark font-semibold">Asado acampado (add-on):</strong>{' '}
             se puede agregar a cualquier programa por $40.000 por persona adicionales.
           </p>
-        </div>
-      </section>
-
-      {/* ── Calendar de disponibilidad ───────────────────────────────────── */}
-      <section
-        id="calendario"
-        className="py-16 lg:py-24 bg-cream border-t border-forest/10"
-        aria-labelledby="calendario-heading"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl">
-            <span className="font-ui text-xs tracking-widest uppercase text-ember mb-4 block">
-              Disponibilidad en tiempo real
-            </span>
-            <h2
-              id="calendario-heading"
-              className="font-display text-3xl font-bold text-forest mb-3 lg:text-4xl"
-            >
-              Ver fechas disponibles y reservar
-            </h2>
-            <p className="font-body text-dark/60 mb-10 leading-relaxed">
-              El calendario muestra las fechas publicadas para cada uno de los cuatro
-              programas. Selecciona un día con disponibilidad, elige el programa y completa
-              tu consulta de reserva.
-            </p>
-
-            <ReservasCalendar />
-          </div>
         </div>
       </section>
 

@@ -176,7 +176,7 @@ export default function RioAlPotreroPage() {
             </div>
 
             <Button href="#reserva" variant="primary" size="lg">
-              Reservar este programa
+              Ver fechas
             </Button>
           </div>
         </div>
@@ -354,6 +354,45 @@ export default function RioAlPotreroPage() {
         </div>
       </section>
 
+      {/* ── Otros programas ── */}
+      <section className="py-16 bg-cream border-b border-forest/10 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <h2 className="font-display text-3xl font-bold text-forest mb-10 lg:text-4xl">
+            Otros programas
+          </h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 max-w-4xl">
+            {otherPrograms.map((program) => (
+              <Link
+                key={program.href}
+                href={program.href}
+                className="group block rounded-xl border border-forest/10 bg-white p-6 hover:border-ember/40 hover:shadow-md transition-all duration-200"
+              >
+                <p className="font-ui text-xs tracking-widest uppercase text-muted mb-2">
+                  Programa {program.number}
+                </p>
+                <h3 className="font-display text-xl font-bold text-forest mb-2 group-hover:text-ember transition-colors duration-200">
+                  {program.name}
+                </h3>
+                <p className="font-body text-sm text-dark/70 leading-relaxed mb-4">{program.desc}</p>
+                <p className="font-ui text-sm font-semibold text-ember">
+                  {program.price}{' '}
+                  <span className="text-muted font-normal">· {program.duration}</span>
+                </p>
+              </Link>
+            ))}
+          </div>
+
+          <div className="mt-10 max-w-4xl flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-forest/10 bg-forest/5 p-6">
+            <p className="font-body text-dark/80">
+              ¿Quieres cerrar la jornada con un asado al palo junto al río?
+            </p>
+            <Button href="/gastronomia" variant="secondary" size="md" className="flex-shrink-0">
+              Agrega el asado acampado
+            </Button>
+          </div>
+        </div>
+      </section>
+
       {/* ── Galería ── */}
       <section className="py-16 bg-cream lg:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -405,45 +444,6 @@ export default function RioAlPotreroPage() {
                 </details>
               ))}
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Otros programas ── */}
-      <section className="py-16 bg-cream border-b border-forest/10 lg:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 className="font-display text-3xl font-bold text-forest mb-10 lg:text-4xl">
-            Otros programas
-          </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 max-w-4xl">
-            {otherPrograms.map((program) => (
-              <Link
-                key={program.href}
-                href={program.href}
-                className="group block rounded-xl border border-forest/10 bg-white p-6 hover:border-ember/40 hover:shadow-md transition-all duration-200"
-              >
-                <p className="font-ui text-xs tracking-widest uppercase text-muted mb-2">
-                  Programa {program.number}
-                </p>
-                <h3 className="font-display text-xl font-bold text-forest mb-2 group-hover:text-ember transition-colors duration-200">
-                  {program.name}
-                </h3>
-                <p className="font-body text-sm text-dark/70 leading-relaxed mb-4">{program.desc}</p>
-                <p className="font-ui text-sm font-semibold text-ember">
-                  {program.price}{' '}
-                  <span className="text-muted font-normal">· {program.duration}</span>
-                </p>
-              </Link>
-            ))}
-          </div>
-
-          <div className="mt-10 max-w-4xl flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-forest/10 bg-forest/5 p-6">
-            <p className="font-body text-dark/80">
-              ¿Quieres cerrar la jornada con un asado al palo junto al río?
-            </p>
-            <Button href="/gastronomia" variant="secondary" size="md" className="flex-shrink-0">
-              Agrega el asado acampado
-            </Button>
           </div>
         </div>
       </section>
