@@ -585,29 +585,28 @@ export function ReservaForm({
         </div>
 
         {hasAsado && (
-          <fieldset>
-            <legend className="block font-ui text-sm font-medium text-forest mb-2">
-              ¿Agregar asado acampado? (+$40.000 / persona)
-            </legend>
-            <div className="flex gap-6">
-              {[true, false].map((val) => (
-                <label
-                  key={String(val)}
-                  className="flex items-center gap-2 font-body text-sm text-dark cursor-pointer"
-                >
-                  <input
-                    type="radio"
-                    name={`${uid}-asado`}
-                    value={String(val)}
-                    checked={asado === val}
-                    onChange={() => setAsado(val)}
-                    className="accent-ember"
-                  />
-                  {val ? 'Sí' : 'No'}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <div className="border border-forest/15 bg-cream/60 px-5 py-4">
+            <label
+              htmlFor={id('asado')}
+              className="flex items-start gap-3 cursor-pointer"
+            >
+              <input
+                id={id('asado')}
+                type="checkbox"
+                checked={asado}
+                onChange={(e) => setAsado(e.target.checked)}
+                className="mt-0.5 accent-ember h-4 w-4 flex-shrink-0"
+              />
+              <span className="font-ui text-sm font-semibold text-forest leading-snug">
+                Agregar asado acampado{' '}
+                <span className="font-normal text-ember">(+$40.000 por persona)</span>
+              </span>
+            </label>
+            <p className="mt-2 ml-7 font-body text-xs text-muted leading-relaxed">
+              Cordero y estomaguillo al palo, preparado por De la Hoguera junto al río.
+              El asado se cobra junto al total de tu reserva.
+            </p>
+          </div>
         )}
 
         <Field id={id('mensaje')} label="Mensaje (opcional)">

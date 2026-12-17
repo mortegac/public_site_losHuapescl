@@ -1,0 +1,186 @@
+/**
+ * Fundo Los Huapes — public site smoke tests
+ *
+ * These tests cover the core booking journey without requiring seeded paid data,
+ * external services (AppSync, Resend, MercadoPago), or authentication.
+ *
+ * Run:  npm run test:e2e
+ */
+
+import { test, expect } from '@playwright/test'
+
+// ---------------------------------------------------------------------------
+// 1. /reservar — program catalog
+// ---------------------------------------------------------------------------
+
+test.describe('/reservar — program catalog', () => {
+  test('renders the program catalog with an h1', async ({ page }) => {
+    await page.goto('/reservar')
+
+    // Exactly one h1
+    const h1s = page.locator('h1')
+    await expect(h1s).toHaveCount(1)
+
+    // h1 has visible text
+    await expect(h1s.first()).toBeVisible()
+    await expect(h1s.first()).not.toBeEmpty()
+  })
+
+  test('shows program cards / links to program detail pages', async ({ page }) => {
+    await page.goto('/reservar')
+
+    // Program cards link to /programas/<slug>#reserva
+    const programLinks = page.locator('a[href*="/programas/"]')
+    await expect(programLinks.first()).toBeVisible()
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 2. /reservar/carro — shopping cart
+// ---------------------------------------------------------------------------
+
+test.describe('/reservar/carro — cart', () => {
+  test('renders without crashing (empty-state or items)', async ({ page }) => {
+    await page.goto('/reservar/carro')
+
+    // Page must not crash — expect exactly one h1
+    const h1s = page.locator('h1')
+    await expect(h1s).toHaveCount(1)
+    await expect(h1s.first()).toBeVisible()
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 3. /reservar/checkout — guest form or redirect to carro when cart empty
+// ---------------------------------------------------------------------------
+
+test.describe('/reservar/checkout — checkout form', () => {
+  test('renders the guest form or redirects to /carro when cart is empty', async ({ page }) => {
+    // No cart cookie set → server redirects to /reservar/carro
+    const response = await page.goto('/reservar/checkout')
+
+    const finalUrl = page.url()
+    const wasRedirected = finalUrl.includes('/carro')
+
+    if (wasRedirected) {
+      // Acceptable: empty cart triggers redirect
+      expect(finalUrl).toContain('/carro')
+      return
+    }
+
+    // If checkout renders (pre-seeded cookie env), expect form with required fields
+    await expect(page.locator('h1')).toHaveCount(1)
+    await expect(page.locator('input[aria-required="true"]').first()).toBeVisible()
+
+    // Terms checkbox should be present
+    const termsCheckbox = page.locator('input[type="checkbox"]').first()
+    await expect(termsCheckbox).toBeVisible()
+
+    // HTTP status should be 200
+    expect(response?.status()).toBe(200)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 4. /mis-reservas — lookup portal
+// ---------------------------------------------------------------------------
+
+test.describe('/mis-reservas — order lookup portal', () => {
+  test('renders the page', async ({ page }) => {
+    await page.goto('/mis-reservas')
+
+    const h1s = page.locator('h1')
+    await expect(h1s).toHaveCount(1)
+    await expect(h1s.first()).toBeVisible()
+  })
+
+  test('submitting an empty code shows a validation message', async ({ page }) => {
+    await page.goto('/mis-reservas')
+
+    // Submit without entering a code
+    await page.click('button[type="submit"]')
+
+    // A validation error message should appear
+    const alert = page.locator('[role="alert"]').first()
+    await expect(alert).toBeVisible()
+    await expect(alert).not.toBeEmpty()
+  })
+
+  test('submitting a malformed code shows a format validation message', async ({ page }) => {
+    await page.goto('/mis-reservas')
+
+    const input = page.locator('input[placeholder*="LH"]')
+    await input.fill('INVALID-CODE')
+    await page.click('button[type="submit"]')
+
+    const alert = page.locator('[role="alert"]').first()
+    await expect(alert).toBeVisible()
+    // Should mention the expected format
+    await expect(alert).toContainText('LH-')
+  })
+
+  test('submitting a well-formed but non-existent code shows "no encontramos" state', async ({ page }) => {
+    await page.goto('/mis-reservas')
+
+    const input = page.locator('input[placeholder*="LH"]')
+    await input.fill('LH-2026-ZZZZZ')
+
+    await page.click('button[type="submit"]')
+
+    // Wait for the async lookup to complete — either not_found or error state
+    // Both are acceptable when no backend is seeded
+    const notFoundOrError = page.locator(
+      '[role="alert"]:has-text("No encontramos"), [role="alert"]:has-text("no encontramos"), [role="alert"]:has-text("Error")'
+    )
+    await expect(notFoundOrError).toBeVisible({ timeout: 10_000 })
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 5. Accessibility smoke — single h1, no label-less inputs
+// ---------------------------------------------------------------------------
+
+test.describe('Accessibility smoke tests', () => {
+  const journeyPages = [
+    '/reservar',
+    '/reservar/carro',
+    '/mis-reservas',
+  ]
+
+  for (const path of journeyPages) {
+    test(`${path} — exactly one h1`, async ({ page }) => {
+      await page.goto(path)
+
+      const h1s = page.locator('h1')
+      await expect(h1s).toHaveCount(1)
+    })
+
+    test(`${path} — no label-less text inputs or textareas`, async ({ page }) => {
+      await page.goto(path)
+
+      // Collect all text/email/tel/number inputs and textareas
+      const inputs = await page.locator(
+        'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="search"]), textarea'
+      ).all()
+
+      for (const input of inputs) {
+        const inputId = await input.getAttribute('id')
+        const ariaLabel = await input.getAttribute('aria-label')
+        const ariaLabelledby = await input.getAttribute('aria-labelledby')
+
+        // Each input must have either: id with matching label, aria-label, or aria-labelledby
+        const hasLabel = inputId
+          ? (await page.locator(`label[for="${inputId}"]`).count()) > 0
+          : false
+        const hasAriaLabel = !!ariaLabel
+        const hasAriaLabelledby = !!ariaLabelledby
+
+        const isLabelled = hasLabel || hasAriaLabel || hasAriaLabelledby
+        expect(
+          isLabelled,
+          `Input with id="${inputId}" on ${path} has no accessible label`
+        ).toBe(true)
+      }
+    })
+  }
+})
