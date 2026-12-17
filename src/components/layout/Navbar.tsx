@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Menu, X } from 'lucide-react'
+import { Menu, X, ShoppingCart } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface NavLink {
@@ -87,6 +87,18 @@ export function Navbar() {
               </Link>
             ))}
             <Link
+              href="/reservar/carro"
+              aria-label="Mi carro de reserva"
+              title="Mi carro de reserva"
+              className={cn(
+                'relative inline-flex items-center justify-center w-10 h-10 rounded transition-colors duration-200 ml-1',
+                pathname === '/reservar/carro' ? 'text-ember' : 'text-forest hover:text-ember',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember'
+              )}
+            >
+              <ShoppingCart size={20} aria-hidden="true" />
+            </Link>
+            <Link
               href="/reservar"
               className="font-ui text-sm font-medium bg-ember text-cream px-5 py-3 rounded transition-all duration-200 hover:bg-ember/90 hover:shadow-md ml-2"
             >
@@ -135,7 +147,14 @@ export function Navbar() {
               {link.label}
             </Link>
           ))}
-          <div className="mt-4 px-4">
+          <div className="mt-4 px-4 flex flex-col gap-3">
+            <Link
+              href="/reservar/carro"
+              className="inline-flex items-center justify-center gap-2 w-full text-center font-ui text-base font-medium border border-forest/25 text-forest px-5 py-3.5 rounded transition-colors duration-200 hover:bg-forest/5"
+            >
+              <ShoppingCart size={18} aria-hidden="true" />
+              Mi carro
+            </Link>
             <Link
               href="/reservar"
               className="block w-full text-center font-ui text-base font-medium bg-ember text-cream px-5 py-3.5 rounded transition-all duration-200 hover:bg-ember/90"

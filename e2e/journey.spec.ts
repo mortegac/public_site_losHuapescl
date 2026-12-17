@@ -94,45 +94,48 @@ test.describe('/mis-reservas — order lookup portal', () => {
     await expect(h1s.first()).toBeVisible()
   })
 
-  test('submitting an empty code shows a validation message', async ({ page }) => {
+  test('submitting an empty email shows a validation message', async ({ page }) => {
     await page.goto('/mis-reservas')
 
-    // Submit without entering a code
+    // Step 1: Submit without entering an email
     await page.click('button[type="submit"]')
 
-    // A validation error message should appear
+    // A validation error message should appear (role="alert")
     const alert = page.locator('[role="alert"]').first()
     await expect(alert).toBeVisible()
     await expect(alert).not.toBeEmpty()
   })
 
-  test('submitting a malformed code shows a format validation message', async ({ page }) => {
+  test('submitting a malformed email shows a format validation message', async ({ page }) => {
     await page.goto('/mis-reservas')
 
-    const input = page.locator('input[placeholder*="LH"]')
-    await input.fill('INVALID-CODE')
+    // Step 1 email input
+    const input = page.locator('input[type="email"]')
+    await input.fill('not-a-valid-email')
     await page.click('button[type="submit"]')
 
     const alert = page.locator('[role="alert"]').first()
     await expect(alert).toBeVisible()
-    // Should mention the expected format
-    await expect(alert).toContainText('LH-')
+    await expect(alert).not.toBeEmpty()
   })
 
-  test('submitting a well-formed but non-existent code shows "no encontramos" state', async ({ page }) => {
+  test('submitting a valid email advances to the code step showing an aria-live message', async ({ page }) => {
     await page.goto('/mis-reservas')
 
-    const input = page.locator('input[placeholder*="LH"]')
-    await input.fill('LH-2026-ZZZZZ')
-
+    // Step 1: fill a valid email and submit
+    const emailInput = page.locator('input[type="email"]')
+    await emailInput.fill('test@example.com')
     await page.click('button[type="submit"]')
 
-    // Wait for the async lookup to complete — either not_found or error state
-    // Both are acceptable when no backend is seeded
-    const notFoundOrError = page.locator(
-      '[role="alert"]:has-text("No encontramos"), [role="alert"]:has-text("no encontramos"), [role="alert"]:has-text("Error")'
-    )
-    await expect(notFoundOrError).toBeVisible({ timeout: 10_000 })
+    // Step 2 should render: the aria-live region should announce the sent state
+    // and the code input should be visible
+    const codeInput = page.locator('input[inputmode="numeric"]')
+    await expect(codeInput).toBeVisible({ timeout: 10_000 })
+
+    // The notice text confirming the email was sent should be visible
+    const sentNotice = page.locator('.rv-notice').first()
+    await expect(sentNotice).toBeVisible()
+    await expect(sentNotice).toContainText('test@example.com')
   })
 })
 
