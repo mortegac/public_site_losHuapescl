@@ -383,35 +383,6 @@ export default function PotrreroAlRioPage() {
         </div>
       </section>
 
-      {/* ── FAQ ── */}
-      <section className="py-16 bg-forest text-cream lg:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl">
-            <h2 className="font-display text-3xl font-bold mb-10 lg:text-4xl">
-              Preguntas frecuentes
-            </h2>
-            <div className="space-y-4">
-              {faqs.map((faq) => (
-                <details
-                  key={faq.question}
-                  className="group border-b border-cream/20 pb-4"
-                >
-                  <summary className="cursor-pointer font-ui font-medium text-base text-cream list-none flex items-center justify-between gap-4 py-2 hover:text-ember transition-colors duration-200">
-                    <span>{faq.question}</span>
-                    <span className="flex-shrink-0 text-ember text-xl leading-none group-open:rotate-45 transition-transform duration-200">
-                      +
-                    </span>
-                  </summary>
-                  <p className="mt-3 font-body text-cream/70 text-sm leading-relaxed">
-                    {faq.answer}
-                  </p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* ── Formulario de reserva ── */}
       <section id="reserva" className="py-16 bg-cream lg:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -446,6 +417,35 @@ export default function PotrreroAlRioPage() {
                 <button type="submit" className="bg-ember text-cream font-ui px-8 py-4">Enviar</button>
               </form>
             </noscript>
+          </div>
+        </div>
+      </section>
+
+      {/* ── FAQ ── */}
+      <section className="py-16 bg-forest text-cream lg:py-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl">
+            <h2 className="font-display text-3xl font-bold mb-10 lg:text-4xl">
+              Preguntas frecuentes
+            </h2>
+            <div className="space-y-4">
+              {faqs.map((faq) => (
+                <details
+                  key={faq.question}
+                  className="group border-b border-cream/20 pb-4"
+                >
+                  <summary className="cursor-pointer font-ui font-medium text-base text-cream list-none flex items-center justify-between gap-4 py-2 hover:text-ember transition-colors duration-200">
+                    <span>{faq.question}</span>
+                    <span className="flex-shrink-0 text-ember text-xl leading-none group-open:rotate-45 transition-transform duration-200">
+                      +
+                    </span>
+                  </summary>
+                  <p className="mt-3 font-body text-cream/70 text-sm leading-relaxed">
+                    {faq.answer}
+                  </p>
+                </details>
+              ))}
+            </div>
           </div>
         </div>
       </section>
