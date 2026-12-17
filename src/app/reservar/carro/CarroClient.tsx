@@ -162,14 +162,15 @@ function LineCard({ line, onDelete, isDeleting }: LineCardProps) {
                 <button
                   type="button"
                   onClick={handleUndo}
-                  className="font-ui text-xs text-muted underline underline-offset-2 hover:text-dark transition-colors"
+                  aria-label={`Cancelar eliminación de ${line.programaNombre}`}
+                  className="font-ui text-xs text-muted underline underline-offset-2 hover:text-dark transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-1"
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
                   onClick={handleDeleteClick}
-                  className="font-ui text-xs font-semibold text-ember underline underline-offset-2 hover:text-ember/80 transition-colors"
+                  className="font-ui text-xs font-semibold text-ember underline underline-offset-2 hover:text-ember/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-1"
                   aria-label={`Confirmar eliminación de ${line.programaNombre}`}
                 >
                   Confirmar
@@ -179,7 +180,7 @@ function LineCard({ line, onDelete, isDeleting }: LineCardProps) {
               <button
                 type="button"
                 onClick={handleDeleteClick}
-                className="font-ui text-xs text-muted hover:text-ember transition-colors"
+                className="font-ui text-xs text-muted hover:text-ember transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-1"
                 aria-label={`Eliminar ${line.programaNombre} del carro`}
               >
                 Eliminar
@@ -251,13 +252,15 @@ function SummaryPanel({ summary, isAnyPending }: SummaryPanelProps) {
           isAnyPending && 'opacity-50 pointer-events-none'
         )}
         aria-disabled={isAnyPending}
+        tabIndex={isAnyPending ? -1 : undefined}
+        onClick={isAnyPending ? (e) => e.preventDefault() : undefined}
       >
         Continuar con mis datos
       </Link>
 
       <Link
         href="/reservar"
-        className="mt-4 block w-full text-center font-ui text-xs text-cream/60 hover:text-cream transition-colors underline underline-offset-2"
+        className="mt-4 block w-full text-center font-ui text-xs text-cream/60 hover:text-cream transition-colors underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream/60 focus-visible:ring-offset-2"
       >
         Agregar otra experiencia
       </Link>
@@ -313,7 +316,7 @@ export function CarroClient({ summary: initialSummary, error: initialError }: Ca
   // ── Empty state ────────────────────────────────────────────────────────────
   if (error) {
     return (
-      <div className="py-16 text-center">
+      <div className="py-16 text-center" role="alert" aria-live="assertive">
         <div className="mx-auto max-w-sm">
           <p className="font-ui text-xs tracking-widest uppercase text-ember mb-4">
             Error
@@ -379,6 +382,11 @@ export function CarroClient({ summary: initialSummary, error: initialError }: Ca
   const isAnyDeleting = deletingIds.size > 0 || isPending
 
   return (
+    <>
+      {/* Live region for cart mutations — outside the grid so it doesn't create an extra cell */}
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {isAnyDeleting ? 'Actualizando carro…' : ''}
+      </div>
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
       {/* ── Cart lines ── */}
       <div className="space-y-4">
@@ -388,7 +396,7 @@ export function CarroClient({ summary: initialSummary, error: initialError }: Ca
           </h2>
           <Link
             href="/reservar"
-            className="font-ui text-xs text-ember hover:text-ember/80 underline underline-offset-2 transition-colors"
+            className="font-ui text-xs text-ember hover:text-ember/80 underline underline-offset-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-1"
           >
             + Agregar otra
           </Link>
@@ -409,5 +417,6 @@ export function CarroClient({ summary: initialSummary, error: initialError }: Ca
         <SummaryPanel summary={summary} isAnyPending={isAnyDeleting} />
       </aside>
     </div>
+    </>
   )
 }

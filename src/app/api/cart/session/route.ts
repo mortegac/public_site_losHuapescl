@@ -9,6 +9,13 @@
  *
  * The cartId is NOT sensitive — it's a public UUID reference to a
  * ShoppingCart record. HttpOnly prevents XSS-based theft of the reference.
+ *
+ * SEGURIDAD (modelo de capability): es un carrito de INVITADO, no hay identidad
+ * de usuario que autorizar. La propiedad del carro = poseer su UUID (no adivinable,
+ * generado por AppSync). Esta cookie es el "bearer" de esa capability, acotada a
+ * /reservar + HttpOnly. El abuso exigiría conocer el UUID de otro; además el Lambda
+ * createGuestOrder tiene guard de estado (un carro ya procesado no se re-procesa).
+ * ponytail: owner real por-usuario requeriría login o token firmado en el enlace.
  */
 
 import { NextRequest, NextResponse } from 'next/server'

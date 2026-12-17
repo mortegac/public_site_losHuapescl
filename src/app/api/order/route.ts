@@ -95,9 +95,23 @@ export async function POST(req: NextRequest) {
     )
   }
 
+  // Anti-IDOR: liga la orden al carro que realmente posee este navegador
+  // (cookie HttpOnly lh_cart_id). Si hay cookie y el body apunta a otro carro,
+  // se rechaza. Si no hay cookie, se usa el cartId del body (UUID = capability).
+  // ponytail: carrito de invitado → no hay owner por-usuario; la cookie es el enlace.
+  const cookieCartId = req.cookies.get('lh_cart_id')?.value?.trim()
+  const bodyCartId = body.cartId.trim()
+  if (cookieCartId && cookieCartId !== bodyCartId) {
+    return NextResponse.json(
+      { success: false, error: 'El carro no corresponde a esta sesión.' },
+      { status: 403 }
+    )
+  }
+  const cartId = cookieCartId || bodyCartId
+
   try {
     const data = await gql<CreateGuestOrderData>(CREATE_GUEST_ORDER, {
-      cartId: body.cartId.trim(),
+      cartId,
       nombre: body.nombre.trim(),
       apellidos: (body.apellidos ?? '').trim(),
       email: body.email.trim(),

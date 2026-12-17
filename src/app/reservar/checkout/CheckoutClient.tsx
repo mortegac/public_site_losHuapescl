@@ -10,10 +10,11 @@
  * client-side price manipulation.
  */
 
-import { useState, useId } from 'react'
+import { useState, useId, useEffect } from 'react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { formatCLP, formatFechaES, TURNO_LABEL } from '@/lib/format'
+import { track } from '@/lib/ga'
 import type { CartSummary } from '../carro/CarroClient'
 
 // ---------------------------------------------------------------------------
@@ -118,7 +119,8 @@ function CartSummaryPanel({ summary }: { summary: CartSummary }) {
 
       <Link
         href="/reservar/carro"
-        className="mt-5 block w-full text-center font-ui text-xs text-muted hover:text-forest underline underline-offset-2 transition-colors"
+        aria-label="Editar carro de reserva"
+        className="mt-5 block w-full text-center font-ui text-xs text-muted hover:text-forest underline underline-offset-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-1"
       >
         Editar carro
       </Link>
@@ -139,6 +141,20 @@ interface CheckoutClientProps {
 export function CheckoutClient({ summary, cartId, termsVersion }: CheckoutClientProps) {
   const uid = useId()
   const id = (name: string) => `${uid}-${name}`
+
+  // GA4: fire begin_checkout once on mount
+  useEffect(() => {
+    track('begin_checkout', {
+      value: summary.totalCLP,
+      currency: 'CLP',
+      items: summary.lines.map((l) => ({
+        item_name: l.programaNombre,
+        quantity: l.personas,
+        price: l.unitPriceCLP,
+      })),
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Form fields
   const [nombre, setNombre] = useState('')
@@ -227,7 +243,7 @@ export function CheckoutClient({ summary, cartId, termsVersion }: CheckoutClient
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_320px]">
       {/* ── Form ── */}
       <div>
-        <form onSubmit={handleSubmit} noValidate className="space-y-8">
+        <form onSubmit={handleSubmit} noValidate className="space-y-8" aria-label="Formulario de datos del titular de la reserva">
           {/* Personal data section */}
           <section aria-labelledby="datos-heading">
             <p

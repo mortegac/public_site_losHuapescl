@@ -3,6 +3,7 @@
 import { useEffect, useState, useId } from 'react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
+import { track } from '@/lib/ga'
 
 // ---------------------------------------------------------------------------
 // Types
@@ -148,6 +149,12 @@ export function ReservaForm({
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null)
 
+  // GA4: view_item fires when the form mounts (user is viewing this program's reservation form)
+  useEffect(() => {
+    track('view_item', { item_name: programaNombre })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   // Fetch available dates on mount
   useEffect(() => {
     let cancelled = false
@@ -239,6 +246,11 @@ export function ReservaForm({
         checkoutUrl?: string | null
       }
       if (data.success) {
+        // GA4: add_to_cart — fires on successful reservation submission
+        track('add_to_cart', {
+          item_name: programaNombre,
+          quantity: personas,
+        })
         if (data.checkoutUrl) {
           setCheckoutUrl(data.checkoutUrl)
           setFormState('checkout')

@@ -257,8 +257,15 @@ export function ReservasCalendar() {
 
         {/* Loading */}
         {loading && (
-          <div className="flex items-center justify-center gap-3 py-16">
-            <span className="h-5 w-5 rounded-full border-2 border-forest/20 border-t-ember animate-spin" />
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center justify-center gap-3 py-16"
+          >
+            <span
+              className="h-5 w-5 rounded-full border-2 border-forest/20 border-t-ember animate-spin"
+              aria-hidden="true"
+            />
             <span className="font-body text-sm text-muted">Cargando disponibilidad…</span>
           </div>
         )}

@@ -8,6 +8,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { gql } from '@/lib/appsync'
+import { rateLimited, clientIp } from '@/lib/rate-limit'
 
 export interface OrderReserva {
   id: string
@@ -58,6 +59,15 @@ const GET_GUEST_ORDER_STATUS = `
 `
 
 export async function GET(req: NextRequest) {
+  // Anti-enumeración: límite por IP (el código es la capability de consulta).
+  // La respuesta ya es sin PII, pero esto frena el brute-force de códigos.
+  if (rateLimited(clientIp(req), 10, 60_000)) {
+    return NextResponse.json(
+      { success: false, error: 'Demasiadas consultas. Espera un momento.' },
+      { status: 429 }
+    )
+  }
+
   const code = req.nextUrl.searchParams.get('code')
 
   if (!code || !/^LH-\d{4}-[A-Z0-9]{5}$/.test(code.trim())) {

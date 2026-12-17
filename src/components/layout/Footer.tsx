@@ -33,6 +33,7 @@ const footerColumns: FooterColumn[] = [
     links: [
       { label: 'Cómo Llegar', href: '/el-entorno#como-llegar' },
       { label: 'Preguntas Frecuentes', href: '/preguntas-frecuentes' },
+      { label: 'Mis Reservas', href: '/mis-reservas' },
       { label: 'Grupos Corporativos', href: '/para-agencias#corporativo' },
       { label: 'Operadores Turísticos', href: '/para-agencias#operadores' },
     ],

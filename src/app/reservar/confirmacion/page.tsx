@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { ReservaStepper } from '@/components/ReservaStepper'
 import { formatCLP, formatFechaES, TURNO_LABEL } from '@/lib/format'
 import type { OrderStatusResult } from '@/app/api/order-status/route'
+import { PurchaseTracker } from './PurchaseTracker'
 
 // Disable static prerender — reads dynamic search params (Next.js 16 cacheComponents compatible)
 export const instant = false
@@ -119,9 +120,9 @@ function VoucherCard({ order }: VoucherCardProps) {
           <p className="font-ui text-xs tracking-widest uppercase text-ember mb-1">
             Fundo Los Huapes
           </p>
-          <p className="font-display text-lg font-bold text-cream">
+          <h1 className="font-display text-lg font-bold text-cream">
             Reserva registrada
-          </p>
+          </h1>
         </div>
         <div className="text-right">
           <p className="font-ui text-xs text-cream/50 mb-1">Código</p>
@@ -133,6 +134,8 @@ function VoucherCard({ order }: VoucherCardProps) {
 
       {/* Body */}
       <div className="p-6 lg:p-8">
+        {/* GA4 purchase event — fires once per publicCode per browser session */}
+        <PurchaseTracker publicCode={order.publicCode} totalCLP={order.totalCLP} />
         <PendingIcon />
 
         {/* State label */}
@@ -140,7 +143,7 @@ function VoucherCard({ order }: VoucherCardProps) {
           Pendiente de pago
         </span>
 
-        <h2 className="font-display text-2xl font-bold text-forest mb-3 leading-tight lg:text-3xl">
+        <h2 className="font-display text-2xl font-bold text-forest mb-3 leading-tight lg:text-3xl" aria-live="polite">
           Tu reserva está registrada
         </h2>
 
@@ -204,6 +207,12 @@ function VoucherCard({ order }: VoucherCardProps) {
             className="inline-flex items-center justify-center font-ui font-medium tracking-wide text-sm uppercase px-8 py-4 border border-forest/30 text-forest hover:bg-forest hover:text-cream transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2"
           >
             Ver programas
+          </Link>
+          <Link
+            href="/mis-reservas"
+            className="inline-flex items-center justify-center font-ui font-medium tracking-wide text-sm uppercase px-8 py-4 border border-forest/15 text-muted hover:text-forest hover:border-forest/40 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2"
+          >
+            Consultar mi reserva
           </Link>
         </div>
       </div>
@@ -280,7 +289,8 @@ function ConfirmationFallback({ code }: { code: string | null }) {
           href="https://wa.me/56997305358"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center justify-center font-ui font-medium tracking-wide text-sm uppercase px-8 py-4 border border-forest/30 text-forest hover:bg-forest hover:text-cream transition-colors duration-200"
+          aria-label="Escribir al Fundo Los Huapes por WhatsApp (abre en nueva pestaña)"
+          className="inline-flex items-center justify-center font-ui font-medium tracking-wide text-sm uppercase px-8 py-4 border border-forest/30 text-forest hover:bg-forest hover:text-cream transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2"
         >
           Escribir por WhatsApp
         </a>
@@ -333,6 +343,7 @@ export default async function ConfirmacionPage({
             href="https://wa.me/56997305358"
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="Contactar al Fundo Los Huapes por WhatsApp (abre en nueva pestaña)"
             className="shrink-0 inline-flex items-center justify-center font-ui font-semibold tracking-wide text-sm uppercase px-6 py-3 border border-cream/30 text-cream hover:bg-cream/10 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream/60 focus-visible:ring-offset-2"
           >
             WhatsApp
