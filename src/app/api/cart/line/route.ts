@@ -63,11 +63,6 @@ const GET_CART_QUERY = `
     }
   }
 `
-const UPDATE_CART_MUTATION = `
-  mutation UpdateCart($input: UpdateShoppingCartInput!) {
-    updateShoppingCart(input: $input) { id }
-  }
-`
 
 export async function DELETE(req: NextRequest) {
   if (rateLimited(clientIp(req), 20, 60_000, 'cart-line')) {
@@ -157,14 +152,8 @@ export async function DELETE(req: NextRequest) {
   const subtotalCLP = lines.reduce((sum, l) => sum + l.subtotalCLP, 0)
   const totalParticipaciones = lines.reduce((sum, l) => sum + l.personas, 0)
 
-  // Mantén cart.totalPrice coherente con las líneas restantes.
-  if (Math.round(cart.totalPrice ?? 0) !== Math.round(subtotalCLP)) {
-    try {
-      await gql(UPDATE_CART_MUTATION, { input: { id: cartId, totalPrice: subtotalCLP } })
-    } catch (err) {
-      console.error('[/api/cart/line] update total error (non-fatal):', err)
-    }
-  }
+  // No actualizamos cart.totalPrice (la api key no puede update ShoppingCart; el
+  // total se recomputa desde las líneas aquí y en el carro/checkout).
 
   const summary: CartSummary = {
     cartId: cart.id,

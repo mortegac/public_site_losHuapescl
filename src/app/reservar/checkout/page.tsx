@@ -117,7 +117,7 @@ async function fetchCartSummary(cartId: string): Promise<CartSummary | null> {
       totalExperiencias: lines.length,
       totalParticipaciones,
       subtotalCLP,
-      totalCLP: cart.totalPrice != null ? cart.totalPrice : subtotalCLP,
+      totalCLP: subtotalCLP,
       lines,
     }
   } catch (err) {

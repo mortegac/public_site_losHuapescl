@@ -40,13 +40,10 @@ const LIST_PROGRAMAS = `
   }
 `
 const GET_CART = `
-  query GetCart($id: ID!) { getShoppingCart(id: $id) { id status totalPrice } }
+  query GetCart($id: ID!) { getShoppingCart(id: $id) { id status } }
 `
 const CREATE_CART = `
   mutation CreateCart($input: CreateShoppingCartInput!) { createShoppingCart(input: $input) { id } }
-`
-const UPDATE_CART = `
-  mutation UpdateCart($input: UpdateShoppingCartInput!) { updateShoppingCart(input: $input) { id } }
 `
 const CREATE_DETAIL = `
   mutation CreateDetail($input: CreateShoppingCartDetailInput!) { createShoppingCartDetail(input: $input) { id } }
@@ -102,16 +99,14 @@ export async function POST(req: NextRequest) {
     // 2) Carro existente (cookie) reutilizable, o nuevo.
     const cookieCartId = req.cookies.get('lh_cart_id')?.value?.trim()
     let cartId: string | undefined
-    let prevTotal = 0
 
     if (cookieCartId) {
-      const cartData = await gql<{ getShoppingCart: { id: string; status: string; totalPrice: number | null } | null }>(
+      const cartData = await gql<{ getShoppingCart: { id: string; status: string } | null }>(
         GET_CART, { id: cookieCartId }
       )
       const cart = cartData.getShoppingCart
       if (cart && (cart.status === 'PENDING' || cart.status === 'DRAFT')) {
         cartId = cart.id
-        prevTotal = Number(cart.totalPrice ?? 0)
       }
     }
 
@@ -120,9 +115,10 @@ export async function POST(req: NextRequest) {
         input: { totalPrice: amount, status: 'PENDING' },
       })
       cartId = created.createShoppingCart.id
-    } else {
-      await gql(UPDATE_CART, { input: { id: cartId, totalPrice: prevTotal + amount } })
     }
+    // Carro reutilizado: no actualizamos totalPrice (la api key no puede update
+    // ShoppingCart y no hace falta: el total se recomputa desde las líneas en el
+    // carro/checkout y lo fija autoritativamente el Lambda al confirmar).
 
     // 3) Línea del carro con snapshot (sin Reserva aún; se crea en el checkout).
     await gql(CREATE_DETAIL, {

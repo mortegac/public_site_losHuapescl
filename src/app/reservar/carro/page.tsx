@@ -118,8 +118,9 @@ async function fetchCartSummary(cartId: string): Promise<CartSummary | null> {
       totalExperiencias: lines.length,
       totalParticipaciones,
       subtotalCLP,
-      // totalCLP: use cart.totalPrice if present, else sum subtotals
-      totalCLP: cart.totalPrice != null ? cart.totalPrice : subtotalCLP,
+      // Total siempre desde las líneas (cart.totalPrice puede estar desactualizado;
+      // el Lambda lo recomputa autoritativamente al confirmar).
+      totalCLP: subtotalCLP,
       lines,
     }
   } catch (err) {
