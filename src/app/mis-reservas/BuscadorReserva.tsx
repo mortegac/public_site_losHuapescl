@@ -3,6 +3,9 @@
 /**
  * BuscadorReserva — client form + result panel for the /mis-reservas portal.
  *
+ * Visual design matches the demo's portal / "mis reservas" view.
+ * Uses rv-* CSS classes (reservation-flow scoped) from globals.css.
+ *
  * The guest enters their public code (LH-YYYY-XXXXX), which is validated
  * client-side before calling GET /api/order-status. The result is rendered
  * using the same voucher patterns as /reservar/confirmacion.
@@ -32,23 +35,23 @@ function estadoLabel(estado: string): string {
   return ESTADO_LABELS[estado] ?? estado
 }
 
-function estadoBadgeClass(estado: string): string {
+function estadoBadgeStyle(estado: string): React.CSSProperties {
   switch (estado) {
     case 'CONFIRMED':
-      return 'bg-forest/10 text-forest'
+      return { background: '#e2ecde', color: '#1a3428' }
     case 'CANCELLED':
     case 'EXPIRED':
-      return 'bg-ember/10 text-ember'
+      return { background: '#fce6e2', color: '#963a31' }
     default:
-      // AWAITING_PAYMENT and unknown
-      return 'bg-gold/15 text-dark'
+      // AWAITING_PAYMENT
+      return { background: '#f5e5bd', color: '#76531d' }
   }
 }
 
 type FetchState = 'idle' | 'loading' | 'success' | 'not_found' | 'error'
 
 // ---------------------------------------------------------------------------
-// Result card — reuses VoucherCard styling from confirmacion
+// Result card
 // ---------------------------------------------------------------------------
 
 interface ReservaLineRowProps {
@@ -62,16 +65,16 @@ function ReservaLineRow({ programaNombre, fecha, turno, personas }: ReservaLineR
   const turnoLabel = turno ? (TURNO_LABEL[turno] ?? turno) : null
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-3 border-b border-forest/8 last:border-b-0">
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-3 border-b border-[var(--rv-line)] last:border-b-0">
       <div>
-        <p className="font-ui text-sm font-semibold text-forest">{programaNombre}</p>
-        <p className="font-ui text-xs text-muted">
+        <p className="text-sm font-semibold text-[var(--rv-forest)]">{programaNombre}</p>
+        <p className="text-xs text-[var(--rv-muted)]">
           {fecha ? formatFechaES(fecha) : '—'}
           {turnoLabel ? ` · ${turnoLabel}` : ''}
         </p>
       </div>
       {personas != null && (
-        <p className="font-ui text-xs text-muted shrink-0">
+        <p className="text-xs text-[var(--rv-muted)] shrink-0">
           {personas} {personas === 1 ? 'persona' : 'personas'}
         </p>
       )}
@@ -87,31 +90,36 @@ function ResultCard({ order }: ResultCardProps) {
   return (
     <section
       aria-label={`Detalles de la reserva ${order.publicCode}`}
-      className="bg-white border border-forest/10 mt-8"
+      className="rv-panel overflow-hidden p-0 mt-6"
+      style={{ borderRadius: 'var(--rv-radius)', boxShadow: 'var(--rv-shadow)' }}
     >
       {/* Top bar */}
-      <div className="bg-forest px-6 py-5 flex items-center justify-between">
+      <div
+        className="bg-[var(--rv-forest)] px-6 py-5 flex items-center justify-between"
+        style={{ borderRadius: 'var(--rv-radius) var(--rv-radius) 0 0' }}
+      >
         <div>
-          <p className="font-ui text-xs tracking-widest uppercase text-ember mb-1">
+          <p className="text-xs tracking-widest uppercase text-[var(--rv-terra)] mb-1">
             Fundo Los Huapes
           </p>
-          <p className="font-display text-lg font-bold text-cream">
+          <p className="font-display text-lg font-bold text-[var(--rv-ivory)]">
             Detalle de reserva
           </p>
         </div>
         <div className="text-right">
-          <p className="font-ui text-xs text-cream/50 mb-1">Código</p>
-          <p className="font-mono text-cream font-bold tracking-widest text-sm">
+          <p className="text-xs text-[var(--rv-ivory)]/50 mb-1">Código</p>
+          <p className="font-mono text-[var(--rv-ivory)] font-bold tracking-widest text-sm">
             {order.publicCode}
           </p>
         </div>
       </div>
 
       {/* Body */}
-      <div className="p-6 lg:p-8">
+      <div className="p-6 lg:p-8 bg-[var(--rv-paper)]">
         {/* Estado badge */}
         <span
-          className={`inline-block font-ui text-xs tracking-widest uppercase px-3 py-1 mb-6 ${estadoBadgeClass(order.estado)}`}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full mb-6"
+          style={estadoBadgeStyle(order.estado)}
         >
           {estadoLabel(order.estado)}
         </span>
@@ -119,7 +127,7 @@ function ResultCard({ order }: ResultCardProps) {
         {/* Reserva lines */}
         {order.reservas.length > 0 && (
           <div className="mb-6">
-            <p className="font-ui text-xs tracking-widest uppercase text-muted mb-3">
+            <p className="text-xs tracking-widest uppercase text-[var(--rv-muted)] mb-3">
               Experiencias
             </p>
             <div>
@@ -137,25 +145,25 @@ function ResultCard({ order }: ResultCardProps) {
         )}
 
         {/* Total */}
-        <div className="border-t border-forest/10 pt-4">
-          <div className="flex justify-between items-center">
-            <span className="font-ui text-sm text-muted">Total</span>
-            <span className="font-display text-2xl font-bold text-forest">
-              {formatCLP(order.totalCLP)}
-            </span>
-          </div>
+        <div className="rv-divider" />
+        <div className="rv-total">
+          <span>Total</span>
+          <strong>{formatCLP(order.totalCLP)}</strong>
         </div>
       </div>
 
       {/* Footer note */}
-      <div className="bg-cream border-t border-forest/8 px-6 py-4">
-        <p className="font-ui text-xs text-muted">
+      <div
+        className="bg-[var(--rv-ivory)] border-t border-[var(--rv-line)] px-6 py-4"
+        style={{ borderRadius: '0 0 var(--rv-radius) var(--rv-radius)' }}
+      >
+        <p className="text-xs text-[var(--rv-muted)]">
           ¿Tienes dudas?{' '}
           <a
             href="https://wa.me/56997305358"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-ember underline underline-offset-2 hover:text-ember/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-1"
+            className="text-[var(--rv-terra)] underline underline-offset-2 hover:text-[var(--rv-terra-dk)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--rv-terra)] focus-visible:ring-offset-1"
           >
             Escríbenos por WhatsApp
           </a>
@@ -225,23 +233,17 @@ export function BuscadorReserva() {
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     setCode(e.target.value)
-    // Clear field error when user starts typing again
     if (fieldError) setFieldError(null)
   }
 
   return (
-    <div>
+    <div className="rv-flow">
       {/* Search form */}
       <form onSubmit={handleSubmit} noValidate aria-label="Buscar reserva por código">
-        <div>
-          <label
-            htmlFor={inputId}
-            className="block font-ui text-sm font-semibold text-forest mb-2"
-          >
+        <div className="rv-field">
+          <label htmlFor={inputId}>
             Código de reserva{' '}
-            <span className="text-ember" aria-hidden="true">
-              *
-            </span>
+            <span className="text-[var(--rv-terra)]" aria-hidden="true">*</span>
           </label>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
             <div className="flex-1">
@@ -256,13 +258,13 @@ export function BuscadorReserva() {
                 aria-required="true"
                 aria-describedby={fieldError ? errorId : undefined}
                 aria-invalid={fieldError ? 'true' : undefined}
-                className="w-full border border-forest/20 bg-white px-4 py-3 font-ui text-dark placeholder-muted/50 focus:border-ember focus:outline-none focus:ring-1 focus:ring-ember transition-colors duration-200 text-sm uppercase tracking-widest"
+                className="rv-input uppercase tracking-widest"
               />
               {fieldError && (
                 <span
                   id={errorId}
                   role="alert"
-                  className="mt-1.5 block font-ui text-xs text-ember"
+                  className="mt-1.5 block text-xs text-[#963a31]"
                 >
                   {fieldError}
                 </span>
@@ -271,11 +273,11 @@ export function BuscadorReserva() {
             <button
               type="submit"
               disabled={fetchState === 'loading'}
-              className="shrink-0 inline-flex items-center justify-center gap-2 font-ui font-semibold tracking-wide text-sm uppercase px-8 py-3 bg-ember text-cream hover:bg-ember/90 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-2 disabled:opacity-60 disabled:pointer-events-none"
+              className="rv-btn shrink-0"
             >
               {fetchState === 'loading' && (
                 <span
-                  className="h-4 w-4 rounded-full border-2 border-cream/30 border-t-cream animate-spin"
+                  className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin"
                   aria-hidden="true"
                 />
               )}
@@ -303,26 +305,29 @@ export function BuscadorReserva() {
       {fetchState === 'not_found' && (
         <div
           role="alert"
-          className="mt-8 border-l-2 border-ember bg-ember/5 px-5 py-5"
+          className="rv-notice rv-notice--error mt-6"
         >
-          <p className="font-ui text-sm font-semibold text-dark mb-1">
-            No encontramos esa reserva
-          </p>
-          <p className="font-body text-sm text-dark/70 leading-relaxed">
-            Verifica que el código esté escrito exactamente como aparece en tu
-            correo o voucher, por ejemplo:{' '}
-            <span className="font-mono font-semibold">LH-2026-ABCDE</span>.
-            Si el problema persiste,{' '}
-            <a
-              href="https://wa.me/56997305358"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-ember underline underline-offset-2 hover:text-ember/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-1"
-            >
-              escríbenos por WhatsApp
-            </a>
-            .
-          </p>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="w-[19px] h-[19px] flex-none mt-0.5" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/>
+          </svg>
+          <span>
+            <strong className="block font-semibold mb-1">No encontramos esa reserva</strong>
+            <span className="text-sm leading-relaxed">
+              Verifica que el código esté escrito exactamente como aparece en tu
+              correo o voucher, por ejemplo:{' '}
+              <span className="font-mono font-semibold">LH-2026-ABCDE</span>.
+              Si el problema persiste,{' '}
+              <a
+                href="https://wa.me/56997305358"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2 hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-offset-1"
+              >
+                escríbenos por WhatsApp
+              </a>
+              .
+            </span>
+          </span>
         </div>
       )}
 
@@ -330,15 +335,18 @@ export function BuscadorReserva() {
       {fetchState === 'error' && (
         <div
           role="alert"
-          className="mt-8 border-l-2 border-gold bg-gold/8 px-5 py-5"
+          className="rv-notice rv-notice--warn mt-6"
         >
-          <p className="font-ui text-sm font-semibold text-dark mb-1">
-            Error al consultar
-          </p>
-          <p className="font-body text-sm text-dark/70 leading-relaxed">
-            No pudimos consultar tu reserva en este momento. Revisa tu conexión
-            e intenta de nuevo.
-          </p>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="w-[19px] h-[19px] flex-none mt-0.5" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+          </svg>
+          <span>
+            <strong className="block font-semibold mb-1">Error al consultar</strong>
+            <span className="text-sm leading-relaxed">
+              No pudimos consultar tu reserva en este momento. Revisa tu conexión
+              e intenta de nuevo.
+            </span>
+          </span>
         </div>
       )}
 

@@ -153,27 +153,30 @@ export default async function CheckoutPage() {
   }
 
   return (
-    <div className="min-h-screen bg-cream">
-      {/* Page header */}
-      <div className="bg-forest text-cream py-10 lg:py-14">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6">
-          <span className="font-ui text-xs tracking-widest uppercase text-ember mb-3 block">
-            Paso 3
-          </span>
-          <h1 className="font-display text-3xl font-bold lg:text-4xl">
-            Mis datos
+    <div className="rv-flow min-h-screen">
+      {/* Page content */}
+      <div className="rv-page-wrap">
+        {/* Back link */}
+        <a href="/reservar/carro" className="inline-flex items-center gap-1.5 text-[var(--rv-leaf)] text-sm font-semibold mb-5 hover:underline">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+          Volver a mi reserva
+        </a>
+
+        {/* Page head */}
+        <div className="mb-6">
+          <h1 className="font-display text-[clamp(2.1rem,4vw,3rem)] font-bold text-[var(--rv-forest)]">
+            Completa tus datos
           </h1>
-          <p className="mt-3 font-body text-cream/70 text-sm leading-relaxed max-w-lg">
-            Completa tus datos de contacto para registrar la reserva.
+          <p className="mt-2 text-sm text-[var(--rv-muted)]">
+            Reserva como invitado. No necesitas crear una cuenta.
           </p>
         </div>
-      </div>
 
-      {/* Stepper — debajo del encabezado */}
-      <ReservaStepper currentStep={3} />
+        {/* Stepper — debajo del encabezado (según preferencia del usuario) */}
+        <div className="mb-8">
+          <ReservaStepper currentStep={3} />
+        </div>
 
-      {/* Checkout form */}
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 py-10 lg:py-14">
         <CheckoutClient
           summary={summary}
           cartId={cartId}

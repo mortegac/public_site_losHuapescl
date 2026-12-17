@@ -1,6 +1,9 @@
 /**
  * ReservaStepper — persistent 4-step stepper shown across the booking journey.
  *
+ * Visual design matches the demo's `.progress` / `.step` classes.
+ * Uses rv-* CSS classes (reservation-flow scoped) from globals.css.
+ *
  * Steps:
  *   1. Experiencia  — /reservar  (program & date selection)
  *   2. Mi reserva   — /reservar/carro
@@ -36,102 +39,73 @@ export function ReservaStepper({ currentStep }: ReservaStepperProps) {
   return (
     <nav
       aria-label="Pasos del proceso de reserva"
-      className="bg-white border-b border-forest/10"
+      className="rv-flow bg-[var(--rv-paper)] border-b border-[var(--rv-line)]"
     >
-      <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        <ol className="flex items-stretch">
-          {STEPS.map((step, idx) => {
-            const isCompleted = step.number < currentStep
+      <div className="mx-auto max-w-4xl px-4 sm:px-6 py-4">
+        <ol className="rv-progress" role="list">
+          {STEPS.map((step) => {
+            const isDone = step.number < currentStep
             const isCurrent = step.number === currentStep
-            const isClickable = step.number < currentStep
 
-            const content = (
+            const stepClass = cn(
+              'rv-step',
+              isCurrent && 'rv-step--current',
+              isDone && 'rv-step--done'
+            )
+
+            const numContent = isDone ? (
+              /* Checkmark for completed steps */
+              <svg
+                viewBox="0 0 12 12"
+                fill="none"
+                className="w-3 h-3"
+                aria-hidden="true"
+              >
+                <polyline
+                  points="2 6 5 9 10 3"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            ) : (
+              step.number
+            )
+
+            const inner = (
               <>
-                {/* Step circle / check */}
                 <span
-                  className={cn(
-                    'flex h-6 w-6 items-center justify-center rounded-full border text-xs font-semibold font-ui transition-colors duration-200 flex-shrink-0',
-                    isCompleted
-                      ? 'border-ember bg-ember text-cream'
-                      : isCurrent
-                        ? 'border-ember text-ember bg-cream'
-                        : 'border-forest/20 text-muted bg-transparent'
-                  )}
+                  className="rv-step-num"
                   aria-hidden="true"
                 >
-                  {isCompleted ? (
-                    // Checkmark
-                    <svg
-                      viewBox="0 0 12 12"
-                      fill="none"
-                      className="w-3 h-3"
-                      aria-hidden="true"
-                    >
-                      <polyline
-                        points="2 6 5 9 10 3"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  ) : (
-                    step.number
-                  )}
+                  {numContent}
                 </span>
-
-                {/* Label */}
-                <span
-                  className={cn(
-                    'hidden sm:block font-ui text-xs font-medium leading-tight transition-colors duration-200',
-                    isCurrent
-                      ? 'text-forest'
-                      : isCompleted
-                        ? 'text-ember'
-                        : 'text-muted'
-                  )}
-                >
-                  {step.label}
-                </span>
+                <span className="hidden sm:inline">{step.label}</span>
               </>
             )
 
             return (
               <li
                 key={step.number}
-                className={cn(
-                  'relative flex flex-1 items-center gap-2 py-4 px-3 sm:px-4',
-                  // Active border bottom indicator
-                  isCurrent && 'border-b-2 border-ember'
-                )}
+                className={stepClass}
                 aria-current={isCurrent ? 'step' : undefined}
               >
-                {isClickable ? (
+                {isDone ? (
                   <Link
                     href={step.href}
-                    className="flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-1"
+                    className="flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a96120] focus-visible:ring-offset-1"
                     aria-label={`Paso ${step.number}: ${step.label} (completado)`}
                   >
-                    {content}
+                    {inner}
                   </Link>
                 ) : (
                   <span
                     className="flex items-center gap-2"
                     aria-label={`Paso ${step.number}: ${step.label}${isCurrent ? ' (actual)' : ''}`}
                   >
-                    {content}
+                    {inner}
                   </span>
-                )}
-
-                {/* Connector line between steps */}
-                {idx < STEPS.length - 1 && (
-                  <span
-                    className={cn(
-                      'absolute right-0 top-1/2 -translate-y-1/2 h-px w-4 sm:w-6',
-                      step.number < currentStep ? 'bg-ember' : 'bg-forest/15'
-                    )}
-                    aria-hidden="true"
-                  />
                 )}
               </li>
             )

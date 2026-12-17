@@ -149,27 +149,28 @@ export default async function CarroPage() {
   // If no cartId, we'll show the empty state (summary === null, error === null)
 
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="rv-flow min-h-screen">
       {/* Stepper */}
       <ReservaStepper currentStep={2} />
 
-      {/* Page header */}
-      <div className="bg-forest text-cream py-10 lg:py-14">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6">
-          <span className="font-ui text-xs tracking-widest uppercase text-ember mb-3 block">
-            Paso 2
-          </span>
-          <h1 className="font-display text-3xl font-bold lg:text-4xl">
+      {/* Page content */}
+      <div className="rv-page-wrap">
+        {/* Back link */}
+        <a href="/reservar" className="inline-flex items-center gap-1.5 text-[var(--rv-leaf)] text-sm font-semibold mb-5 hover:underline">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+          Seguir explorando
+        </a>
+
+        {/* Page head */}
+        <div className="mb-6">
+          <h1 className="font-display text-[clamp(2.1rem,4vw,3rem)] font-bold text-[var(--rv-forest)]">
             Mi reserva
           </h1>
-          <p className="mt-3 font-body text-cream/70 text-sm leading-relaxed max-w-lg">
+          <p className="mt-2 text-sm text-[var(--rv-muted)]">
             Revisa las experiencias seleccionadas antes de continuar con tus datos.
           </p>
         </div>
-      </div>
 
-      {/* Cart content */}
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 py-10 lg:py-14">
         <CarroClient summary={summary} error={error} />
       </div>
     </div>

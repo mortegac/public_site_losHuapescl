@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import { Badge } from '@/components/ui/Badge'
-import { Button } from '@/components/ui/Button'
+import Link from 'next/link'
 import JsonLd from '@/components/JsonLd'
 import { getBreadcrumbJsonLd } from '@/lib/jsonld'
 
@@ -109,147 +108,250 @@ export default function ReservarPage() {
         ])}
       />
 
-      {/* ── Hero ──────────────────────────────────────────────────────────── */}
-      <section
-        className="relative bg-forest text-cream overflow-hidden"
-        aria-labelledby="hero-reservar-heading"
-      >
-        <div className="absolute inset-0" aria-hidden="true">
-          <Image
-            src="/images/hero-rio.jpg"
-            alt=""
-            fill
-            priority
-            className="object-cover object-bottom"
-            sizes="100vw"
-          />
-          <div className="absolute inset-0 bg-forest/85" />
-        </div>
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-20 lg:py-28">
-          <Badge variant="highlight" className="mb-6">
-            Reservas
-          </Badge>
-          <h1
-            id="hero-reservar-heading"
-            className="font-display text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl max-w-2xl"
-          >
-            Reserva tu programa
-          </h1>
-          <p className="mt-6 font-body text-lg text-cream/80 max-w-xl leading-relaxed">
-            Elige uno de los cuatro programas y completa el formulario de reserva. Te
-            contactamos en menos de 24 horas para confirmar disponibilidad y detalles.
-          </p>
-          <p className="mt-4 font-ui text-sm text-cream/60">
-            Temporada: octubre a mayo · Grupos de 5 a 10 personas
-          </p>
-        </div>
-      </section>
+      <div className="rv-flow">
+        {/* ── Hero ── */}
+        <section
+          className="grid lg:grid-cols-[1fr_1.06fr] min-h-[365px] bg-[var(--rv-forest)] overflow-hidden"
+          aria-labelledby="hero-reservar-heading"
+        >
+          {/* Copy */}
+          <div className="flex flex-col items-start justify-center px-8 py-16 sm:px-12 lg:px-16 xl:px-20 text-[var(--rv-ivory)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#e7b89b] mb-3">
+              Fundo Los Huapes · Región de Los Ríos
+            </p>
+            <h1
+              id="hero-reservar-heading"
+              className="font-display font-bold leading-[1.04] mb-4 text-[clamp(2.6rem,4.7vw,4.75rem)]"
+            >
+              Tu aventura comienza aquí.
+            </h1>
+            <p className="text-[var(--rv-ivory)]/85 text-base max-w-[540px] leading-relaxed mb-6">
+              Entre el bosque nativo, el campo y las aguas del Río San Pedro. Elige tu
+              programa y prepara una experiencia para compartir.
+            </p>
+            <Link
+              href="#programas"
+              className="rv-btn"
+            >
+              Explorar programas
+            </Link>
+            <div className="flex gap-4 flex-wrap mt-5 text-xs text-[var(--rv-ivory)]/80">
+              <span className="flex items-center gap-1.5">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
+                Octubre a mayo
+              </span>
+              <span className="flex items-center gap-1.5">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4"/><circle cx="9" cy="7" r="4"/><path d="M17 3a4 4 0 0 1 0 8"/></svg>
+                Grupos de 5 a 10 personas
+              </span>
+            </div>
+          </div>
 
-      {/* ── Tarjetas de programas ────────────────────────────────────────── */}
-      <section
-        id="programas"
-        className="py-16 lg:py-24 bg-cream"
-        aria-labelledby="programas-reservar-heading"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2
-            id="programas-reservar-heading"
-            className="font-display text-3xl font-bold text-forest lg:text-4xl mb-10"
-          >
-            ¿Qué programa quieres reservar?
-          </h2>
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 xl:gap-10">
+          {/* Hero image */}
+          <div className="relative min-h-[260px] lg:min-h-0" aria-hidden="true">
+            <Image
+              src="/images/hero-rio.jpg"
+              alt=""
+              fill
+              priority
+              className="object-cover object-center"
+              sizes="(max-width: 1024px) 100vw, 54vw"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[var(--rv-forest)]/20 to-transparent" />
+            <span className="absolute bottom-4 right-5 text-white text-xs bg-[var(--rv-forest)]/70 px-3 py-1.5 rounded">
+              Río San Pedro · Imagen referencial
+            </span>
+          </div>
+        </section>
+
+        {/* ── Catalog ── */}
+        <section
+          id="programas"
+          className="rv-page-wrap"
+          aria-labelledby="programas-reservar-heading"
+          style={{ scrollMarginTop: 100 }}
+        >
+          {/* Section heading */}
+          <div className="flex items-end justify-between gap-6 mb-6">
+            <div>
+              <h2
+                id="programas-reservar-heading"
+                className="font-display text-[clamp(1.65rem,2.5vw,2.45rem)] font-bold text-[var(--rv-forest)]"
+              >
+                Elige tu experiencia
+              </h2>
+              <p className="mt-2 text-sm text-[var(--rv-muted)] max-w-[650px]">
+                Cuatro maneras de descubrir Los Huapes. Encuentra el programa ideal para tu grupo.
+              </p>
+            </div>
+          </div>
+
+          {/* Program grid */}
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {programas.map((programa) => (
               <article
                 key={programa.numero}
-                className="group relative flex flex-col overflow-hidden rounded-2xl border border-forest/10 bg-white shadow-sm hover:shadow-lg transition-shadow duration-300"
+                className="flex flex-col border border-[var(--rv-line)] bg-[var(--rv-paper)] rounded-[var(--rv-radius)] overflow-hidden shadow-[0_6px_16px_rgba(26,52,40,0.03)] hover:shadow-[var(--rv-shadow)] transition-shadow duration-300"
               >
                 {/* Photo */}
-                <div className="relative h-48 lg:h-56 overflow-hidden">
+                <div className="relative aspect-[1.55/1] overflow-hidden">
                   <Image
                     src={programa.image}
                     alt={programa.imageAlt}
                     fill
-                    className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                    sizes="(max-width: 640px) 100vw, 50vw"
+                    className="object-cover transition-transform duration-500 hover:scale-[1.035]"
+                    sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
                   />
-                  <div className="absolute inset-0 bg-forest/20" aria-hidden="true" />
+                  <span className="absolute left-3 top-3 bg-[var(--rv-ivory)] text-[var(--rv-forest)] text-xs font-semibold px-2.5 py-1.5 rounded">
+                    {programa.duracion}
+                  </span>
                 </div>
 
-                {/* Content */}
-                <div className="flex flex-1 flex-col p-6 lg:p-8">
-                  <p className="font-ui text-xs tracking-widest uppercase text-muted mb-2">
-                    Programa {programa.numero}
-                  </p>
-                  <h3 className="font-display text-2xl font-bold text-forest mb-3">
+                {/* Body */}
+                <div className="flex flex-col flex-1 p-4 gap-2.5">
+                  <h3 className="font-display text-[1.42rem] font-bold text-[var(--rv-text)] leading-tight">
                     {programa.nombre}
                   </h3>
-                  <p className="font-body text-dark/70 text-base leading-relaxed mb-6 flex-1">
+                  <p className="text-sm text-[var(--rv-muted)] leading-relaxed flex-1">
                     {programa.descripcion}
                   </p>
 
-                  {/* Meta */}
-                  <div className="flex flex-wrap items-center gap-4 mb-6 text-sm font-ui">
-                    <span className="text-muted">{programa.duracion}</span>
-                    <span className="text-muted" aria-hidden="true">·</span>
-                    <span className="text-muted">{programa.edadMinima}</span>
-                    <span className="ml-auto text-ember font-semibold text-lg">
-                      {programa.precio}
-                      <span className="text-muted text-xs font-normal ml-1">/ persona</span>
+                  <div className="flex flex-wrap gap-2.5 text-xs text-[var(--rv-muted)]">
+                    <span className="flex items-center gap-1.5">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4"/><circle cx="9" cy="7" r="4"/><path d="M17 3a4 4 0 0 1 0 8"/></svg>
+                      {programa.edadMinima}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
+                      5–10 personas
                     </span>
                   </div>
 
-                  <Button href={programa.href} variant="primary" size="md" className="w-full">
+                  <div className="flex items-baseline gap-1.5 border-t border-[var(--rv-line)] pt-3 mt-auto">
+                    <strong className="text-[1.36rem] font-bold text-[var(--rv-forest)]">
+                      {programa.precio}
+                    </strong>
+                    <small className="text-xs text-[var(--rv-muted)]">/ persona</small>
+                  </div>
+
+                  <Link
+                    href={programa.href}
+                    className="rv-btn rv-btn--full text-sm"
+                  >
                     Ver fechas
-                  </Button>
+                  </Link>
                 </div>
               </article>
             ))}
           </div>
 
-          <p className="mt-8 font-ui text-sm text-muted">
-            <strong className="text-dark font-semibold">Asado acampado (add-on):</strong>{' '}
-            se puede agregar a cualquier programa por $40.000 por persona adicionales.
-          </p>
-        </div>
-      </section>
-
-      {/* ── Contacto directo ─────────────────────────────────────────────── */}
-      <section
-        id="contacto"
-        className="py-16 lg:py-24 bg-forest text-cream"
-        aria-labelledby="contacto-heading"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
-          <h2 id="contacto-heading" className="font-display text-3xl font-bold lg:text-4xl">
-            ¿Prefieres hablar directamente?
-          </h2>
-          <p className="mt-5 font-body text-base text-cream/80 max-w-lg mx-auto leading-relaxed">
-            Escríbenos por WhatsApp o correo y te ayudamos a elegir el programa, coordinar
-            fechas y resolver cualquier duda.
-          </p>
-          <div className="mt-10 flex flex-wrap justify-center gap-4">
-            {/* TODO: confirmar número real */}
-            <a
-              href="https://wa.me/56997305358"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center font-ui font-medium tracking-wide rounded transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-2 bg-ember text-cream border-2 border-ember hover:bg-transparent hover:text-cream px-8 py-4 text-lg"
-            >
-              Escribir por WhatsApp
-            </a>
-            <a
-              href="mailto:reservas@loshuapes.cl"
-              className="inline-flex items-center justify-center font-ui font-medium tracking-wide rounded transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-2 bg-transparent text-cream border-2 border-cream/40 hover:border-cream hover:bg-cream/10 px-8 py-4 text-lg"
-            >
-              reservas@loshuapes.cl
-            </a>
+          {/* Asado add-on promo */}
+          <div className="flex gap-4 items-center mt-6 bg-[#e7e9dd] border border-[#d8dfd0] rounded-xl px-5 py-4">
+            <div className="flex-1">
+              <strong className="block text-[var(--rv-forest)] text-sm font-semibold">
+                Complementa tu experiencia con un asado acampado
+              </strong>
+              <p className="text-xs text-[var(--rv-muted)] mt-1">
+                Servicio adicional disponible por $40.000 por persona. Agrégalo al configurar tu programa.
+              </p>
+            </div>
           </div>
-          <p className="mt-8 font-ui text-xs text-cream/50">
-            Respondemos en menos de 24 horas hábiles.
-          </p>
-        </div>
-      </section>
+
+          {/* Benefits */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-8">
+            {[
+              { icon: 'calendar', title: 'Elige tus fechas', desc: 'Consulta cupos en tiempo real.' },
+              { icon: 'bag', title: 'Una compra, varias aventuras', desc: 'Combina programas para tu grupo.' },
+              { icon: 'shield', title: 'Compra sin complicaciones', desc: 'Pago seguro y confirmación rápida.' },
+            ].map((b) => (
+              <div key={b.title} className="bg-[#e9e7dc] rounded-[10px] p-5 flex items-center gap-4">
+                <BenefitIcon name={b.icon} />
+                <div>
+                  <strong className="block text-sm text-[var(--rv-text)]">{b.title}</strong>
+                  <p className="text-xs text-[var(--rv-muted)] mt-0.5">{b.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── Contacto directo ── */}
+        <section
+          id="contacto"
+          className="bg-[var(--rv-forest)] text-[var(--rv-ivory)] py-16"
+          aria-labelledby="contacto-heading"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
+            <h2 id="contacto-heading" className="font-display text-3xl font-bold lg:text-4xl">
+              ¿Prefieres hablar directamente?
+            </h2>
+            <p className="mt-5 text-sm text-[var(--rv-ivory)]/80 max-w-lg mx-auto leading-relaxed">
+              Escríbenos por WhatsApp o correo y te ayudamos a elegir el programa, coordinar
+              fechas y resolver cualquier duda.
+            </p>
+            <div className="mt-10 flex flex-wrap justify-center gap-4">
+              <a
+                href="https://wa.me/56997305358"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rv-btn text-base px-8 py-4"
+              >
+                Escribir por WhatsApp
+              </a>
+              <a
+                href="mailto:reservas@loshuapes.cl"
+                className="rv-btn rv-btn--outline text-base px-8 py-4 border-[var(--rv-ivory)]/40 text-[var(--rv-ivory)] hover:bg-[var(--rv-ivory)]/10"
+              >
+                reservas@loshuapes.cl
+              </a>
+            </div>
+            <p className="mt-8 text-xs text-[var(--rv-ivory)]/50">
+              Respondemos en menos de 24 horas hábiles.
+            </p>
+          </div>
+        </section>
+      </div>
     </>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Benefit icon helper (calendar / bag / shield SVG inline)
+// ---------------------------------------------------------------------------
+
+function BenefitIcon({ name }: { name: string }) {
+  const paths: Record<string, React.ReactNode> = {
+    calendar: (
+      <>
+        <rect x="3" y="5" width="18" height="16" rx="2"/>
+        <path d="M7 3v4m10-4v4M3 10h18m-12 5h2m4 0h2"/>
+      </>
+    ),
+    bag: (
+      <>
+        <path d="M6 7h12l2 14H4L6 7Z"/>
+        <path d="M9 8V5a3 3 0 0 1 6 0v3"/>
+      </>
+    ),
+    shield: (
+      <>
+        <path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/>
+        <path d="m9 12 2 2 4-4"/>
+      </>
+    ),
+  }
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="w-7 h-7 text-[#365b45] flex-none"
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
   )
 }

@@ -1,5 +1,19 @@
 'use client'
 
+/**
+ * ReservaForm — booking form for a single program.
+ *
+ * Visual design matches the demo panels:
+ *   - "Selecciona tu fecha"  panel (date chips)
+ *   - "Participantes"        panel (counter +/-)
+ *   - "Complementa tu aventura" panel (asado add-on)
+ *
+ * Backend contract: POST /api/cart/add with ONLY:
+ *   { programaSlug, personas, fecha, programaFechaId, turno, asado, mensaje }
+ * No personal data here — that is collected at checkout.
+ * On success → redirect to /reservar/carro.
+ */
+
 import { useEffect, useState, useId } from 'react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
@@ -79,35 +93,26 @@ function monthLabel(ym: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Field components
+// Shield icon
 // ---------------------------------------------------------------------------
 
-interface FieldProps {
-  id: string
-  label: string
-  required?: boolean
-  error?: string
-  children: React.ReactNode
-}
-
-function Field({ id, label, required, error, children }: FieldProps) {
+function ShieldIcon() {
   return (
-    <div>
-      <label htmlFor={id} className="block font-ui text-sm font-medium text-forest mb-2">
-        {label} {required && <span className="text-ember" aria-hidden="true">*</span>}
-      </label>
-      {children}
-      {error && (
-        <span id={`${id}-error`} role="alert" className="mt-1 block font-ui text-xs text-ember">
-          {error}
-        </span>
-      )}
-    </div>
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ width: 15, height: 15 }}
+      aria-hidden="true"
+    >
+      <path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
   )
 }
-
-const inputClass =
-  'w-full border border-forest/20 bg-white px-4 py-3 font-body text-dark placeholder-muted/60 focus:border-ember focus:outline-none focus:ring-1 focus:ring-ember transition-colors duration-200 text-sm'
 
 // ---------------------------------------------------------------------------
 // Main component
@@ -177,15 +182,12 @@ export function ReservaForm({
   }, [programaSlug])
 
   const selectedFecha = fechas.find((f) => f.id === selectedFechaId)
-
-  // Auto-fill turno from selected fecha
   const turno = selectedFecha?.turno ?? ''
 
   function validate(): boolean {
     const next: Record<string, string> = {}
     if (personas < grupoMin || personas > grupoMax)
       next.personas = `El grupo debe ser entre ${grupoMin} y ${grupoMax} personas`
-    // Para agregar al carro se requiere una fecha disponible seleccionada.
     if (!selectedFecha) next.fecha = 'Selecciona una fecha disponible'
     setErrors(next)
     return Object.keys(next).length === 0
@@ -194,7 +196,6 @@ export function ReservaForm({
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!validate()) return
-
     if (!selectedFecha) return
 
     setFormState('loading')
@@ -218,7 +219,6 @@ export function ReservaForm({
       })
       const data = (await res.json()) as { success: boolean; error?: string; cartId?: string }
       if (data.success && data.cartId) {
-        // GA4: add_to_cart al agregar la experiencia al carro.
         track('add_to_cart', { item_name: programaNombre, quantity: personas })
         setFormState('redirecting')
         window.location.href = '/reservar/carro'
@@ -232,19 +232,19 @@ export function ReservaForm({
     }
   }
 
-  // ── Redirecting to cart ───────────────────────────────────────────────────
+  // ── Redirecting state ───────────────────────────────────────────────────
   if (formState === 'redirecting') {
     return (
-      <div className="bg-forest text-cream p-8" role="status" aria-live="polite">
-        <p className="font-ui text-xs tracking-widest uppercase text-ember mb-4">
+      <div className="rv-panel rv-flow" role="status" aria-live="polite">
+        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--rv-terra)] mb-3">
           Experiencia agregada
         </p>
-        <h3 className="font-display text-2xl font-bold mb-3">
+        <h3 className="font-display text-xl font-bold text-[var(--rv-forest)] mb-2">
           Te llevamos a tu reserva…
         </h3>
-        <p className="font-body text-cream/80 leading-relaxed">
+        <p className="text-sm text-[var(--rv-muted)] leading-relaxed">
           Agregamos esta experiencia a tu carro. Si no te redirige automáticamente,{' '}
-          <Link href="/reservar/carro" className="text-ember underline">
+          <Link href="/reservar/carro" className="text-[var(--rv-terra)] underline">
             abre tu carro aquí
           </Link>
           .
@@ -253,68 +253,58 @@ export function ReservaForm({
     )
   }
 
-  // ── Availability section ──────────────────────────────────────────────────
   const grouped = groupByMonth(fechas)
   const hasAvailability = fechas.length > 0
 
+  // ── Layout: panels stacked vertically + inline summary ──────────────────
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-8">
-      {/* ── Date picker ── */}
-      <div>
-        <p className="font-ui text-xs tracking-widest uppercase text-ember mb-4">
-          Fechas disponibles
-        </p>
+    <form onSubmit={handleSubmit} noValidate className="rv-flow space-y-0">
+
+      {/* ── Panel: Selecciona tu fecha ──────────────────────────────────── */}
+      <section className="rv-panel mb-4" aria-labelledby={id('fecha-heading')}>
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <h2 id={id('fecha-heading')} className="font-display text-[1.5rem] font-bold text-[var(--rv-forest)]">
+            Selecciona tu fecha
+          </h2>
+        </div>
 
         {fechasLoading && (
           <div className="flex items-center gap-3 py-4">
-            <span className="h-4 w-4 rounded-full border-2 border-forest/30 border-t-ember animate-spin" />
-            <span className="font-body text-sm text-muted">Cargando disponibilidad…</span>
+            <span className="h-4 w-4 rounded-full border-2 border-[var(--rv-leaf)]/30 border-t-[var(--rv-terra)] animate-spin" />
+            <span className="text-sm text-[var(--rv-muted)]">Cargando disponibilidad…</span>
           </div>
         )}
 
         {!fechasLoading && fechasError && (
-          <div className="bg-ember/10 border-l-2 border-ember px-4 py-3">
-            <p className="font-body text-sm text-dark/80">{fechasError}</p>
-            <p className="font-body text-sm text-dark/60 mt-1">
-              Puedes escribirnos a{' '}
-              <a href="mailto:reservas@loshuapes.cl" className="text-ember underline">
+          <div className="rv-notice rv-notice--error" role="alert">
+            <span>{fechasError}</span>
+            <span>
+              {' '}Escríbenos a{' '}
+              <a href="mailto:reservas@loshuapes.cl" className="underline">
                 reservas@loshuapes.cl
-              </a>{' '}
-              o por{' '}
-              <a
-                href="https://wa.me/56997305358"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-ember underline"
-              >
+              </a>
+              {' '}o{' '}
+              <a href="https://wa.me/56997305358" target="_blank" rel="noopener noreferrer" className="underline">
                 WhatsApp
               </a>
               .
-            </p>
+            </span>
           </div>
         )}
 
         {!fechasLoading && !fechasError && !hasAvailability && (
-          <div className="bg-forest/5 border-l-2 border-forest/20 px-4 py-4">
-            <p className="font-body text-sm text-dark/80 mb-2">
-              No hay fechas disponibles publicadas para este programa en este momento.
-            </p>
-            <p className="font-body text-sm text-dark/60">
-              Escríbenos directamente:{' '}
-              <a href="mailto:reservas@loshuapes.cl" className="text-ember underline">
+          <div className="rv-notice">
+            <span>
+              No hay fechas disponibles publicadas en este momento. Escríbenos:{' '}
+              <a href="mailto:reservas@loshuapes.cl" className="underline text-[var(--rv-terra)]">
                 reservas@loshuapes.cl
-              </a>{' '}
-              o por{' '}
-              <a
-                href="https://wa.me/56997305358"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-ember underline"
-              >
+              </a>
+              {' '}o{' '}
+              <a href="https://wa.me/56997305358" target="_blank" rel="noopener noreferrer" className="underline text-[var(--rv-terra)]">
                 WhatsApp
               </a>
               .
-            </p>
+            </span>
           </div>
         )}
 
@@ -322,7 +312,7 @@ export function ReservaForm({
           <div className="space-y-5">
             {Array.from(grouped.entries()).map(([ym, items]) => (
               <div key={ym}>
-                <p className="font-ui text-xs font-semibold tracking-widest uppercase text-muted mb-3">
+                <p className="text-xs font-semibold uppercase tracking-widest text-[var(--rv-muted)] mb-3">
                   {monthLabel(ym)}
                 </p>
                 <div className="flex flex-wrap gap-2">
@@ -335,23 +325,13 @@ export function ReservaForm({
                         onClick={() =>
                           setSelectedFechaId((prev) => (prev === f.id ? '' : f.id))
                         }
-                        className={cn(
-                          'flex flex-col items-start gap-0.5 px-4 py-3 border text-left transition-colors duration-150',
-                          isSelected
-                            ? 'border-ember bg-ember text-cream'
-                            : 'border-forest/20 bg-white text-dark hover:border-ember/60 hover:bg-ember/5'
-                        )}
+                        className="rv-date-chip"
                         aria-pressed={isSelected}
                       >
-                        <span className="font-ui text-xs font-semibold leading-none">
+                        <span className="rv-date-chip__label">
                           {formatFecha(f.fecha)}
                         </span>
-                        <span
-                          className={cn(
-                            'font-ui text-[11px] leading-none',
-                            isSelected ? 'text-cream/80' : 'text-muted'
-                          )}
-                        >
+                        <span className="rv-date-chip__sub">
                           {TURNO_LABEL[f.turno] ?? f.turno} · {f.cuposDisponibles} cupo
                           {f.cuposDisponibles !== 1 ? 's' : ''}
                         </span>
@@ -363,131 +343,155 @@ export function ReservaForm({
             ))}
 
             {selectedFecha && (
-              <div className="flex items-center gap-2 font-ui text-xs text-forest/80">
-                <span className="h-2 w-2 rounded-full bg-ember flex-shrink-0" aria-hidden="true" />
-                Fecha seleccionada:{' '}
-                <strong>{formatFecha(selectedFecha.fecha)}</strong> —{' '}
-                {TURNO_LABEL[selectedFecha.turno] ?? selectedFecha.turno}
+              <div className="rv-notice">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="w-[19px] h-[19px] flex-none mt-0.5" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" />
+                </svg>
+                <span>
+                  <strong>{formatFecha(selectedFecha.fecha)}</strong>
+                  {' '}·{' '}{TURNO_LABEL[selectedFecha.turno] ?? selectedFecha.turno}
+                  {' '}·{' '}{selectedFecha.cuposDisponibles} cupo{selectedFecha.cuposDisponibles !== 1 ? 's' : ''} disponible{selectedFecha.cuposDisponibles !== 1 ? 's' : ''}
+                </span>
               </div>
             )}
           </div>
         )}
 
         {errors.fecha && (
-          <span role="alert" className="mt-3 block font-ui text-xs text-ember">
+          <span role="alert" className="mt-3 block text-xs text-[#963a31]">
             {errors.fecha}
           </span>
         )}
-      </div>
+      </section>
 
-      {/* ── Program details ── */}
-      <div className="space-y-5">
-        <p className="font-ui text-xs tracking-widest uppercase text-ember">
-          Detalles del programa
-        </p>
-
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <Field id={id('personas')} label="Número de personas" required error={errors.personas}>
-            <input
-              id={id('personas')}
-              type="number"
-              min={grupoMin}
-              max={grupoMax}
-              aria-required="true"
-              aria-describedby={errors.personas ? `${id('personas')}-error` : undefined}
-              value={personas}
-              onChange={(e) => setPersonas(Number(e.target.value))}
-              className={inputClass}
-            />
-            <span className="mt-1 block font-ui text-xs text-muted">
-              Grupos de {grupoMin} a {grupoMax} personas
-            </span>
-          </Field>
-
-          {turno && (
-            <div>
-              <span className="block font-ui text-sm font-medium text-forest mb-2">
-                Turno
-              </span>
-              <div className="flex items-center gap-2 border border-forest/20 bg-white px-4 py-3">
-                <span className="h-2 w-2 rounded-full bg-ember flex-shrink-0" aria-hidden="true" />
-                <span className="font-body text-sm text-dark">
-                  {TURNO_LABEL[turno] ?? turno}
-                </span>
-              </div>
-              <input type="hidden" name="turno" value={turno} />
-            </div>
-          )}
-        </div>
-
-        {hasAsado && (
-          <div className="border border-forest/15 bg-cream/60 px-5 py-4">
-            <label
-              htmlFor={id('asado')}
-              className="flex items-start gap-3 cursor-pointer"
-            >
-              <input
-                id={id('asado')}
-                type="checkbox"
-                checked={asado}
-                onChange={(e) => setAsado(e.target.checked)}
-                className="mt-0.5 accent-ember h-4 w-4 flex-shrink-0"
-              />
-              <span className="font-ui text-sm font-semibold text-forest leading-snug">
-                Agregar asado acampado{' '}
-                <span className="font-normal text-ember">(+$40.000 por persona)</span>
-              </span>
-            </label>
-            <p className="mt-2 ml-7 font-body text-xs text-muted leading-relaxed">
-              Cordero y estomaguillo al palo, preparado por De la Hoguera junto al río.
-              El asado se cobra junto al total de tu reserva.
+      {/* ── Panel: Participantes ────────────────────────────────────────── */}
+      <section className="rv-panel mb-4" aria-labelledby={id('participantes-heading')}>
+        <div className="flex items-center justify-between gap-4 mb-1">
+          <div>
+            <h2 id={id('participantes-heading')} className="font-display text-[1.5rem] font-bold text-[var(--rv-forest)]">
+              Participantes
+            </h2>
+            <p className="text-sm text-[var(--rv-muted)] mt-1">
+              Mínimo {grupoMin} · máximo {grupoMax} personas
             </p>
+            {errors.personas && (
+              <span role="alert" className="block text-xs text-[#963a31] mt-1">
+                {errors.personas}
+              </span>
+            )}
           </div>
-        )}
 
-        <Field id={id('mensaje')} label="Mensaje (opcional)">
+          <div className="rv-counter" role="group" aria-labelledby={id('participantes-heading')}>
+            <button
+              type="button"
+              className="rv-counter-btn"
+              onClick={() => setPersonas((prev) => Math.max(grupoMin, prev - 1))}
+              disabled={personas <= grupoMin}
+              aria-label="Disminuir número de participantes"
+            >
+              −
+            </button>
+            <output
+              id={id('personas-output')}
+              aria-live="polite"
+              className="rv-counter-output"
+            >
+              {personas}
+            </output>
+            <button
+              type="button"
+              className="rv-counter-btn"
+              onClick={() => setPersonas((prev) => Math.min(grupoMax, prev + 1))}
+              disabled={personas >= grupoMax}
+              aria-label="Aumentar número de participantes"
+            >
+              +
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Panel: Complementa tu aventura (add-ons) ───────────────────── */}
+      {hasAsado && (
+        <section className="rv-panel mb-4" aria-labelledby={id('addons-heading')}>
+          <h2 id={id('addons-heading')} className="font-display text-[1.5rem] font-bold text-[var(--rv-forest)] mb-4">
+            Complementa tu aventura
+          </h2>
+
+          <label className="rv-addon" htmlFor={id('asado')}>
+            <div className="rv-addon__copy">
+              <b>Asado acampado adicional</b>
+              <p>Comparte gastronomía de campo al aire libre junto al río.</p>
+              <strong className="text-sm text-[var(--rv-terra)]">+ $40.000 / persona</strong>
+            </div>
+            <input
+              id={id('asado')}
+              type="checkbox"
+              checked={asado}
+              onChange={(e) => setAsado(e.target.checked)}
+            />
+          </label>
+        </section>
+      )}
+
+      {/* ── Mensaje opcional ───────────────────────────────────────────── */}
+      <section className="rv-panel mb-4">
+        <div className="rv-field">
+          <label htmlFor={id('mensaje')} className="text-sm font-semibold text-[var(--rv-text)]">
+            Observaciones <span className="font-normal text-[var(--rv-muted)]">(opcional)</span>
+          </label>
           <textarea
             id={id('mensaje')}
-            rows={4}
+            rows={3}
             value={mensaje}
             onChange={(e) => setMensaje(e.target.value)}
             placeholder="Edades de los participantes, requerimientos especiales…"
-            className={cn(inputClass, 'resize-none')}
+            className="rv-input"
           />
-        </Field>
-      </div>
+        </div>
+      </section>
 
-      {/* ── Submit ── */}
+      {/* ── Submit error ────────────────────────────────────────────────── */}
       {submitError && (
-        <div role="alert" className="bg-ember/10 border-l-2 border-ember px-4 py-3">
-          <p className="font-body text-sm text-dark/80">{submitError}</p>
+        <div role="alert" className="rv-notice rv-notice--error mb-4">
+          {submitError}
         </div>
       )}
 
+      {/* ── Submit button ───────────────────────────────────────────────── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <button
           type="submit"
           disabled={formState === 'loading'}
-          className={cn(
-            'inline-flex items-center justify-center gap-2 font-ui font-medium tracking-wide text-sm uppercase px-8 py-4 transition-colors duration-200',
-            'bg-ember text-cream hover:bg-ember/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-2',
-            'disabled:opacity-60 disabled:pointer-events-none'
-          )}
+          className={cn('rv-btn', !selectedFecha && 'opacity-45 pointer-events-none')}
         >
           {formState === 'loading' && (
             <span
-              className="h-4 w-4 rounded-full border-2 border-cream/30 border-t-cream animate-spin"
+              className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin"
               aria-hidden="true"
             />
           )}
           {formState === 'loading' ? 'Agregando…' : 'Agregar a mi reserva'}
         </button>
 
-        <span className="font-ui text-xs text-muted">
-          Precio referencial:{' '}
-          <strong className="text-forest">{precio}</strong> / persona
+        <span className="text-xs text-[var(--rv-muted)]">
+          {precio} / persona
         </span>
       </div>
+
+      {!selectedFecha && !fechasLoading && hasAvailability && (
+        <p className="mt-2 text-xs text-[var(--rv-muted)]">
+          Selecciona una fecha para continuar.
+        </p>
+      )}
+
+      <div className="rv-secure mt-4">
+        <ShieldIcon />
+        Sin cobros hasta confirmar
+      </div>
+
+      {/* Hidden turno for accessibility/screen-reader */}
+      {turno && <input type="hidden" name="turno" value={turno} />}
     </form>
   )
 }

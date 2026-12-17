@@ -56,17 +56,19 @@ async function fetchOrderStatus(
 function PendingIcon() {
   return (
     <div
-      className="w-16 h-16 rounded-full bg-gold/15 flex items-center justify-center mb-6"
+      className="w-16 h-16 rounded-full flex items-center justify-center mb-6"
+      style={{ background: 'var(--rv-gold, #f5e5bd)' }}
       aria-hidden="true"
     >
       <svg
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        strokeWidth={2}
+        strokeWidth={1.75}
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="w-8 h-8 text-gold"
+        className="w-8 h-8"
+        style={{ color: '#79551d' }}
         aria-hidden="true"
       >
         <circle cx="12" cy="12" r="10" />
@@ -90,16 +92,16 @@ function ReservaLineRow({
   const turnoLabel = turno ? (TURNO_LABEL[turno] ?? turno) : null
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-3 border-b border-forest/8 last:border-b-0">
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-3 border-b border-[var(--rv-line)] last:border-b-0">
       <div>
-        <p className="font-ui text-sm font-semibold text-forest">{programaNombre}</p>
-        <p className="font-ui text-xs text-muted">
+        <p className="text-sm font-semibold text-[var(--rv-forest)]">{programaNombre}</p>
+        <p className="text-xs text-[var(--rv-muted)]">
           {fecha ? formatFechaES(fecha) : '—'}
           {turnoLabel ? ` · ${turnoLabel}` : ''}
         </p>
       </div>
       {personas != null && (
-        <p className="font-ui text-xs text-muted shrink-0">
+        <p className="text-xs text-[var(--rv-muted)] shrink-0">
           {personas} {personas === 1 ? 'persona' : 'personas'}
         </p>
       )}
@@ -113,41 +115,50 @@ interface VoucherCardProps {
 
 function VoucherCard({ order }: VoucherCardProps) {
   return (
-    <div className="bg-white border border-forest/10">
+    <div
+      className="rv-panel overflow-hidden p-0"
+      style={{ borderRadius: 'var(--rv-radius)', boxShadow: 'var(--rv-shadow)' }}
+    >
       {/* Top bar */}
-      <div className="bg-forest px-6 py-5 flex items-center justify-between">
+      <div
+        className="bg-[var(--rv-forest)] px-6 py-5 flex items-center justify-between"
+        style={{ borderRadius: 'var(--rv-radius) var(--rv-radius) 0 0' }}
+      >
         <div>
-          <p className="font-ui text-xs tracking-widest uppercase text-ember mb-1">
+          <p className="text-xs tracking-widest uppercase text-[var(--rv-terra)] mb-1">
             Fundo Los Huapes
           </p>
-          <h1 className="font-display text-lg font-bold text-cream">
+          <h1 className="font-display text-lg font-bold text-[var(--rv-ivory)]">
             Reserva registrada
           </h1>
         </div>
         <div className="text-right">
-          <p className="font-ui text-xs text-cream/50 mb-1">Código</p>
-          <p className="font-mono text-cream font-bold tracking-widest">
+          <p className="text-xs text-[var(--rv-ivory)]/50 mb-1">Código</p>
+          <p className="font-mono text-[var(--rv-ivory)] font-bold tracking-widest">
             {order.publicCode}
           </p>
         </div>
       </div>
 
       {/* Body */}
-      <div className="p-6 lg:p-8">
+      <div className="p-6 lg:p-8 bg-[var(--rv-paper)]">
         {/* GA4 purchase event — fires once per publicCode per browser session */}
         <PurchaseTracker publicCode={order.publicCode} totalCLP={order.totalCLP} />
         <PendingIcon />
 
         {/* State label */}
-        <span className="inline-block font-ui text-xs tracking-widest uppercase text-gold mb-4">
+        <span className="inline-flex items-center gap-1.5 bg-[var(--rv-gold)] text-[#76531d] text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
           Pendiente de pago
         </span>
 
-        <h2 className="font-display text-2xl font-bold text-forest mb-3 leading-tight lg:text-3xl" aria-live="polite">
+        <h2
+          className="font-display text-2xl font-bold text-[var(--rv-forest)] mb-3 leading-tight lg:text-3xl"
+          aria-live="polite"
+        >
           Tu reserva está registrada
         </h2>
 
-        <p className="font-body text-dark/70 text-sm leading-relaxed mb-6 max-w-md">
+        <p className="text-sm text-[var(--rv-muted)] leading-relaxed mb-6 max-w-md">
           Recibimos tus datos y hemos reservado el cupo. Aún no está confirmada
           definitivamente: te contactaremos para completar el pago.
         </p>
@@ -155,7 +166,7 @@ function VoucherCard({ order }: VoucherCardProps) {
         {/* Reservas */}
         {order.reservas.length > 0 && (
           <div className="mb-6">
-            <p className="font-ui text-xs tracking-widest uppercase text-muted mb-3">
+            <p className="text-xs tracking-widest uppercase text-[var(--rv-muted)] mb-3">
               Experiencias reservadas
             </p>
             <div>
@@ -173,56 +184,45 @@ function VoucherCard({ order }: VoucherCardProps) {
         )}
 
         {/* Total */}
-        <div className="border-t border-forest/10 pt-4 mb-6">
-          <div className="flex justify-between items-center">
-            <span className="font-ui text-sm text-muted">Total a pagar</span>
-            <span className="font-display text-2xl font-bold text-forest">
-              {formatCLP(order.totalCLP)}
-            </span>
-          </div>
+        <div className="rv-divider" />
+        <div className="rv-total mb-6">
+          <span>Total a pagar</span>
+          <strong>{formatCLP(order.totalCLP)}</strong>
         </div>
 
         {/* Payment pending note */}
-        <div className="bg-gold/8 border-l-2 border-gold px-4 py-4 mb-6">
-          <p className="font-ui text-xs font-semibold text-dark uppercase tracking-wide mb-1">
-            MercadoPago no habilitado aun
-          </p>
-          <p className="font-body text-sm text-dark/70 leading-relaxed">
+        <div className="rv-notice rv-notice--warn mb-6">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="w-[19px] h-[19px] flex-none mt-0.5" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+          </svg>
+          <span className="text-sm leading-relaxed">
+            <strong className="block text-xs uppercase tracking-wide mb-1">MercadoPago no habilitado aún</strong>
             El pago en línea estará disponible próximamente. Te contactaremos por
             correo o WhatsApp para coordinar el pago y confirmar definitivamente
             tu reserva en el Fundo Los Huapes.
-          </p>
+          </span>
         </div>
 
         {/* Actions */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <Link
-            href="/"
-            className="inline-flex items-center justify-center font-ui font-semibold tracking-wide text-sm uppercase px-8 py-4 bg-ember text-cream hover:bg-ember/90 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-2"
-          >
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <Link href="/" className="rv-btn">
             Volver al inicio
           </Link>
-          <Link
-            href="/reservar"
-            className="inline-flex items-center justify-center font-ui font-medium tracking-wide text-sm uppercase px-8 py-4 border border-forest/30 text-forest hover:bg-forest hover:text-cream transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2"
-          >
+          <Link href="/reservar" className="rv-btn rv-btn--outline">
             Ver programas
           </Link>
-          <Link
-            href="/mis-reservas"
-            className="inline-flex items-center justify-center font-ui font-medium tracking-wide text-sm uppercase px-8 py-4 border border-forest/15 text-muted hover:text-forest hover:border-forest/40 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2"
-          >
+          <Link href="/mis-reservas" className="rv-btn rv-btn--outline">
             Consultar mi reserva
           </Link>
         </div>
       </div>
 
       {/* Footer note */}
-      <div className="bg-cream border-t border-forest/8 px-6 py-4">
-        <p className="font-ui text-xs text-muted">
+      <div className="bg-[var(--rv-ivory)] border-t border-[var(--rv-line)] px-6 py-4" style={{ borderRadius: '0 0 var(--rv-radius) var(--rv-radius)' }}>
+        <p className="text-xs text-[var(--rv-muted)]">
           Código de reserva:{' '}
-          <span className="font-mono font-bold text-forest">{order.publicCode}</span>
-          {' '} · Guarda este código para cualquier consulta.
+          <span className="font-mono font-bold text-[var(--rv-forest)]">{order.publicCode}</span>
+          {' '}· Guarda este código para cualquier consulta.
         </p>
       </div>
     </div>
@@ -235,19 +235,16 @@ function VoucherCard({ order }: VoucherCardProps) {
 
 function ConfirmationFallback({ code }: { code: string | null }) {
   return (
-    <div className="bg-white border border-forest/10 p-8 lg:p-12 text-center">
-      <div
-        className="w-16 h-16 rounded-full bg-ember/10 flex items-center justify-center mx-auto mb-6"
-        aria-hidden="true"
-      >
+    <div className="rv-panel text-center">
+      <div className="rv-empty-icon mx-auto mb-6" aria-hidden="true">
         <svg
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth={2}
+          strokeWidth={1.75}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="w-8 h-8 text-ember"
+          className="w-9 h-9"
           aria-hidden="true"
         >
           <circle cx="12" cy="12" r="10" />
@@ -256,33 +253,30 @@ function ConfirmationFallback({ code }: { code: string | null }) {
         </svg>
       </div>
 
-      <span className="font-ui text-xs tracking-widest uppercase text-ember mb-4 block">
+      <span className="text-xs tracking-widest uppercase text-[var(--rv-terra)] mb-4 block">
         Reserva registrada
       </span>
-      <h1 className="font-display text-2xl font-bold text-forest mb-4">
+      <h1 className="font-display text-2xl font-bold text-[var(--rv-forest)] mb-4">
         Reserva recibida
       </h1>
-      <p className="font-body text-dark/70 text-sm leading-relaxed mb-6 max-w-md mx-auto">
+      <p className="text-sm text-[var(--rv-muted)] leading-relaxed mb-6 max-w-md mx-auto">
         Tu solicitud fue recibida correctamente. No pudimos cargar todos los detalles
         en este momento, pero tu reserva está registrada en nuestro sistema.
       </p>
 
       {code && (
-        <div className="bg-cream border border-forest/10 px-4 py-3 inline-block mb-6">
-          <p className="font-ui text-xs text-muted mb-1">Código de reserva</p>
-          <p className="font-mono font-bold text-forest">{code}</p>
+        <div className="bg-[var(--rv-ivory)] border border-[var(--rv-line)] px-4 py-3 inline-block mb-6 rounded-lg">
+          <p className="text-xs text-[var(--rv-muted)] mb-1">Código de reserva</p>
+          <p className="font-mono font-bold text-[var(--rv-forest)]">{code}</p>
         </div>
       )}
 
-      <p className="font-body text-sm text-dark/70 mb-8">
+      <p className="text-sm text-[var(--rv-muted)] mb-8">
         Te contactaremos para completar el pago y confirmar tu reserva.
       </p>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-        <Link
-          href="/"
-          className="inline-flex items-center justify-center font-ui font-semibold tracking-wide text-sm uppercase px-8 py-4 bg-ember text-cream hover:bg-ember/90 transition-colors duration-200"
-        >
+        <Link href="/" className="rv-btn">
           Volver al inicio
         </Link>
         <a
@@ -290,7 +284,7 @@ function ConfirmationFallback({ code }: { code: string | null }) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Escribir al Fundo Los Huapes por WhatsApp (abre en nueva pestaña)"
-          className="inline-flex items-center justify-center font-ui font-medium tracking-wide text-sm uppercase px-8 py-4 border border-forest/30 text-forest hover:bg-forest hover:text-cream transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2"
+          className="rv-btn rv-btn--outline"
         >
           Escribir por WhatsApp
         </a>
@@ -318,7 +312,7 @@ export default async function ConfirmacionPage({
   }
 
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="rv-flow min-h-screen">
       {/* Stepper — on "Pago" step (4) since order is registered */}
       <ReservaStepper currentStep={4} />
 
@@ -330,12 +324,15 @@ export default async function ConfirmacionPage({
         )}
 
         {/* Contact strip */}
-        <div className="mt-8 bg-forest text-cream p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          className="mt-8 bg-[var(--rv-forest)] text-[var(--rv-ivory)] p-6 rounded-[var(--rv-radius)] flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
+          style={{ boxShadow: 'var(--rv-shadow)' }}
+        >
           <div>
-            <p className="font-ui text-xs tracking-widest uppercase text-ember mb-1">
+            <p className="text-xs uppercase tracking-widest text-[var(--rv-terra)] mb-1">
               ¿Tienes preguntas?
             </p>
-            <p className="font-body text-sm text-cream/80">
+            <p className="text-sm text-[var(--rv-ivory)]/80">
               Estamos disponibles por correo y WhatsApp de lunes a sábado.
             </p>
           </div>
@@ -344,7 +341,7 @@ export default async function ConfirmacionPage({
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Contactar al Fundo Los Huapes por WhatsApp (abre en nueva pestaña)"
-            className="shrink-0 inline-flex items-center justify-center font-ui font-semibold tracking-wide text-sm uppercase px-6 py-3 border border-cream/30 text-cream hover:bg-cream/10 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cream/60 focus-visible:ring-offset-2"
+            className="rv-btn rv-btn--outline shrink-0 border-[var(--rv-ivory)]/30 text-[var(--rv-ivory)] hover:bg-[var(--rv-ivory)]/10"
           >
             WhatsApp
           </a>

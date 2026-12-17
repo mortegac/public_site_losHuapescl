@@ -106,3 +106,436 @@ body {
     display: none;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   RESERVATION FLOW — scoped design tokens & helpers
+   These tokens mirror the demo CSS :root but are scoped to .rv-* classes so
+   they do NOT affect the global site radius (≤2px) or color scheme.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+.rv-flow {
+  --rv-forest:   #1a3428;
+  --rv-green:    #365b45;
+  --rv-leaf:     #608368;
+  --rv-ivory:    #f4efe4;
+  --rv-paper:    #fbf9f3;
+  --rv-terra:    #c05c28;
+  --rv-terra-dk: #9b421e;
+  --rv-text:     #23392e;
+  --rv-muted:    #65716a;
+  --rv-line:     #deded2;
+  --rv-sage:     #e2ecde;
+  --rv-gold:     #f5e5bd;
+  --rv-shadow:   0 12px 36px rgba(26,52,40,0.067);
+  --rv-radius:   14px;
+  --rv-radius-sm: 7px;
+
+  background-color: var(--rv-ivory);
+  color: var(--rv-text);
+}
+
+/* ── Panel card ──────────────────────────────────────────────────────────── */
+.rv-panel {
+  background: var(--rv-paper);
+  border: 1px solid var(--rv-line);
+  border-radius: var(--rv-radius);
+  padding: 24px;
+  box-shadow: var(--rv-shadow);
+}
+
+@media (max-width: 640px) {
+  .rv-panel { padding: 17px; }
+}
+
+/* ── Primary button (terra) ─────────────────────────────────────────────── */
+.rv-btn {
+  min-height: 46px;
+  padding: 12px 20px;
+  border-radius: var(--rv-radius-sm);
+  background: var(--rv-terra);
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 600;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  transition: background 0.18s, transform 0.18s;
+  border: none;
+  cursor: pointer;
+}
+
+.rv-btn:hover:not(:disabled) {
+  background: var(--rv-terra-dk);
+  transform: translateY(-1px);
+}
+
+.rv-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rv-btn:focus-visible {
+  outline: 3px solid #a96120;
+  outline-offset: 3px;
+}
+
+.rv-btn--full { width: 100%; display: flex; }
+
+.rv-btn--outline {
+  background: transparent;
+  border: 1px solid var(--rv-line);
+  color: var(--rv-forest);
+}
+
+.rv-btn--outline:hover:not(:disabled) {
+  background: var(--rv-sage);
+  transform: translateY(-1px);
+}
+
+/* ── Form field ─────────────────────────────────────────────────────────── */
+.rv-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rv-field label {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--rv-text);
+}
+
+.rv-input {
+  width: 100%;
+  padding: 12px 13px;
+  border: 1px solid #c8cec1;
+  border-radius: var(--rv-radius-sm);
+  background: white;
+  color: var(--rv-forest);
+  font-size: 0.95rem;
+  min-height: 46px;
+  font-family: inherit;
+  transition: border-color 0.15s;
+}
+
+.rv-input::placeholder { color: #929e94; }
+.rv-input:focus { outline: none; border-color: var(--rv-terra); box-shadow: 0 0 0 1px var(--rv-terra); }
+
+textarea.rv-input { min-height: 90px; resize: vertical; }
+
+/* ── Counter (participants stepper) ─────────────────────────────────────── */
+.rv-counter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rv-counter-btn {
+  height: 39px;
+  width: 39px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rv-line);
+  border-radius: var(--rv-radius-sm);
+  background: transparent;
+  color: var(--rv-forest);
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.rv-counter-btn:hover:not(:disabled) { background: var(--rv-sage); }
+.rv-counter-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.rv-counter-btn:focus-visible { outline: 3px solid #a96120; outline-offset: 3px; }
+
+.rv-counter-output {
+  min-width: 25px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+/* ── Stepper (progress) ─────────────────────────────────────────────────── */
+.rv-progress {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 23px;
+}
+
+.rv-step {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: var(--rv-muted);
+  font-size: 0.83rem;
+  flex: 1;
+  position: relative;
+}
+
+.rv-step:not(:last-child)::after {
+  content: "";
+  height: 1px;
+  background: #c9cec2;
+  flex: 1;
+  min-width: 7px;
+  margin-left: 6px;
+}
+
+.rv-step-num {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 27px;
+  height: 27px;
+  flex: none;
+  border: 1px solid #b9c4b8;
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+
+.rv-step--current { color: var(--rv-forest); font-weight: 700; }
+.rv-step--current .rv-step-num,
+.rv-step--done .rv-step-num {
+  color: white;
+  background: var(--rv-forest);
+  border-color: var(--rv-forest);
+}
+.rv-step--done .rv-step-num { background: var(--rv-leaf); }
+
+@media (max-width: 640px) {
+  .rv-step { gap: 4px; font-size: 0.72rem; }
+  .rv-step-num { width: 23px; height: 23px; }
+  .rv-step:not(:last-child)::after { margin-left: 2px; min-width: 4px; }
+}
+
+/* ── Notice / alert box ─────────────────────────────────────────────────── */
+.rv-notice {
+  background: #e9eee4;
+  border-radius: 8px;
+  padding: 13px 15px;
+  color: #3c5b45;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+
+.rv-notice--warn { background: #fbefd2; color: #7d591c; }
+.rv-notice--error { background: #fce6e2; color: #963a31; }
+.rv-notice--info { background: #e7f1f7; color: #285c75; }
+
+/* ── Summary sticky panel ───────────────────────────────────────────────── */
+.rv-summary {
+  position: sticky;
+  top: 110px;
+}
+
+@media (max-width: 1024px) {
+  .rv-summary { position: static; top: auto; }
+}
+
+/* ── Hold timer bar ─────────────────────────────────────────────────────── */
+.rv-hold {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  background: #f5e8c9;
+  padding: 14px 17px;
+  border-radius: 9px;
+  color: #76531d;
+  margin: 0 0 16px;
+}
+
+.rv-hold-timer {
+  font-size: 1.18rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+/* ── Date chip (available date selector) ───────────────────────────────── */
+.rv-date-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--rv-line);
+  border-radius: var(--rv-radius-sm);
+  background: white;
+  color: var(--rv-text);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.rv-date-chip:hover:not(:disabled):not([aria-pressed="true"]) {
+  border-color: var(--rv-leaf);
+  box-shadow: 0 0 0 1px var(--rv-leaf);
+}
+
+.rv-date-chip[aria-pressed="true"] {
+  background: var(--rv-forest);
+  border-color: var(--rv-forest);
+  color: #fff;
+}
+
+.rv-date-chip[aria-pressed="true"] .rv-date-chip__sub {
+  color: rgba(255,255,255,0.75);
+}
+
+.rv-date-chip__label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.rv-date-chip__sub {
+  font-size: 0.75rem;
+  color: var(--rv-muted);
+  line-height: 1.2;
+}
+
+/* ── Extra (add-on) option ──────────────────────────────────────────────── */
+.rv-addon {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  cursor: pointer;
+  padding: 14px;
+  border: 1px solid var(--rv-line);
+  border-radius: var(--rv-radius-sm);
+  background: white;
+}
+
+.rv-addon:hover { background: var(--rv-sage); }
+
+.rv-addon__copy { flex: 1; }
+.rv-addon__copy b { display: block; font-size: 0.95rem; color: var(--rv-text); }
+.rv-addon__copy p { font-size: 0.82rem; color: var(--rv-muted); margin: 2px 0; }
+.rv-addon input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--rv-forest);
+  flex: none;
+}
+
+/* ── Divider ─────────────────────────────────────────────────────────────── */
+.rv-divider { height: 1px; background: var(--rv-line); margin: 16px 0; }
+
+/* ── Line row (summary) ──────────────────────────────────────────────────── */
+.rv-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.91rem;
+  margin: 10px 0;
+}
+
+.rv-line span:first-child { color: var(--rv-muted); }
+.rv-line strong { text-align: right; white-space: nowrap; color: var(--rv-text); }
+
+.rv-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 15px 0 6px;
+}
+
+.rv-total span { font-weight: 600; }
+.rv-total strong {
+  font-size: 1.75rem;
+  color: var(--rv-forest);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+
+/* ── Checkbox row ───────────────────────────────────────────────────────── */
+.rv-checkbox-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.88rem;
+  margin: 13px 0;
+}
+
+.rv-checkbox-row input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  margin-top: 2px;
+  accent-color: var(--rv-forest);
+  flex: none;
+}
+
+/* ── Empty state ─────────────────────────────────────────────────────────── */
+.rv-empty {
+  min-height: 300px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 44px 24px;
+}
+
+.rv-empty-icon {
+  border-radius: 50%;
+  background: var(--rv-sage);
+  color: var(--rv-leaf);
+  height: 72px;
+  width: 72px;
+  display: grid;
+  place-items: center;
+}
+
+/* ── Cart item ───────────────────────────────────────────────────────────── */
+.rv-cart-item {
+  background: var(--rv-paper);
+  border: 1px solid var(--rv-line);
+  border-radius: var(--rv-radius);
+  padding: 20px;
+  box-shadow: var(--rv-shadow);
+}
+
+/* ── Page head ───────────────────────────────────────────────────────────── */
+.rv-page-wrap {
+  max-width: 1320px;
+  margin: auto;
+  padding: 34px 34px 72px;
+}
+
+@media (max-width: 760px) {
+  .rv-page-wrap { padding: 26px 16px 55px; }
+}
+
+/* ── Two-col layout ──────────────────────────────────────────────────────── */
+.rv-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(295px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 1024px) {
+  .rv-two-col { grid-template-columns: 1fr; gap: 15px; }
+}
+
+/* ── Secure badge ────────────────────────────────────────────────────────── */
+.rv-secure {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  align-items: center;
+  font-size: 0.79rem;
+  color: var(--rv-muted);
+  margin-top: 12px;
+}
