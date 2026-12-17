@@ -47,9 +47,9 @@ const GET_CART_LINE_QUERY = `
     getShoppingCartDetail(id: $id) { id cartId }
   }
 `
-const DELETE_CART_LINE_MUTATION = `
-  mutation DeleteCartLine($id: ID!) {
-    deleteShoppingCartDetail(input: { id: $id }) { id }
+const REMOVE_CART_LINE_MUTATION = `
+  mutation RemoveCartLine($cartId: String!, $lineId: String!) {
+    removeCartLine(cartId: $cartId, lineId: $lineId) { ok }
   }
 `
 const GET_CART_QUERY = `
@@ -107,9 +107,9 @@ export async function DELETE(req: NextRequest) {
   }
 
   try {
-    await gql(DELETE_CART_LINE_MUTATION, { id: lineId })
+    await gql(REMOVE_CART_LINE_MUTATION, { cartId, lineId })
   } catch (err) {
-    console.error('[/api/cart/line] delete error:', err)
+    console.error('[/api/cart/line] remove error:', err)
     return NextResponse.json({ success: false, error: 'No se pudo eliminar la línea.' }, { status: 502 })
   }
 
