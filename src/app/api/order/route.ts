@@ -81,7 +81,7 @@ function validateInput(body: unknown): body is OrderInput {
 }
 
 export async function POST(req: NextRequest) {
-  if (rateLimited(clientIp(req), 5, 60_000)) {
+  if (rateLimited(clientIp(req), 5, 60_000, 'order')) {
     return NextResponse.json(
       { success: false, error: 'Demasiadas solicitudes. Espera un momento.' },
       { status: 429 }

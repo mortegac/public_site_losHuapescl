@@ -22,26 +22,25 @@ interface GetShoppingCartData {
     id: string
     totalPrice: number | null
     status: string
-    items: {
+    cartDetails: {
       items: Array<{
         id: string
         quantity: number
         amount: number
         detail: string
-        reserva: {
-          id: string
-          fechaSolicitada: string
-          turno: string | null
-          personas: number | null
-          addOnsJson: string | null
-          programa: {
-            nombre: string
-            precioPersonaCLP: number | null
-          } | null
-        } | null
+        metaJson: string | null
+        wasDeleted: boolean | null
       }>
     } | null
   } | null
+}
+
+interface LineMeta {
+  fecha?: string | null
+  turno?: string | null
+  programaNombre?: string
+  unitPriceCLP?: number
+  asado?: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -54,23 +53,14 @@ const GET_CART_QUERY = `
       id
       totalPrice
       status
-      items {
+      cartDetails {
         items {
           id
           quantity
           amount
           detail
-          reserva {
-            id
-            fechaSolicitada
-            turno
-            personas
-            addOnsJson
-            programa {
-              nombre
-              precioPersonaCLP
-            }
-          }
+          metaJson
+          wasDeleted
         }
       }
     }
@@ -87,17 +77,21 @@ async function fetchCartSummary(cartId: string): Promise<CartSummary | null> {
     const cart = data.getShoppingCart
     if (!cart) return null
 
-    const rawItems = cart.items?.items ?? []
+    const rawItems = (cart.cartDetails?.items ?? []).filter((it) => !it.wasDeleted)
 
     const lines: CartLine[] = rawItems.map((item) => {
-      const reserva = item.reserva
-      const programaNombre =
-        reserva?.programa?.nombre ?? item.detail ?? 'Programa'
-      const personas = reserva?.personas ?? item.quantity ?? 1
-      // Server computes unit price from the programa record — never from client
+      let meta: LineMeta = {}
+      try {
+        meta = item.metaJson ? (JSON.parse(item.metaJson) as LineMeta) : {}
+      } catch {
+        meta = {}
+      }
+      const programaNombre = meta.programaNombre ?? item.detail ?? 'Programa'
+      const personas = item.quantity ?? 1
+      // Precio unitario del snapshot (server-side); fallback a amount/personas.
       const unitPriceCLP =
-        reserva?.programa?.precioPersonaCLP != null
-          ? reserva.programa.precioPersonaCLP
+        meta.unitPriceCLP != null
+          ? meta.unitPriceCLP
           : personas > 0
             ? Math.round(item.amount / personas)
             : item.amount
@@ -105,13 +99,13 @@ async function fetchCartSummary(cartId: string): Promise<CartSummary | null> {
       return {
         id: item.id,
         programaNombre,
-        fecha: reserva?.fechaSolicitada ?? '',
-        turno: reserva?.turno ?? '',
+        fecha: meta.fecha ?? '',
+        turno: meta.turno ?? '',
         personas,
-        extras: reserva?.addOnsJson ?? null,
+        extras: meta.asado ? 'Asado acampado' : null,
         unitPriceCLP,
-        // Server-computed subtotal: unitPrice × personas
-        subtotalCLP: unitPriceCLP * personas,
+        // Subtotal real de la línea (ya incluye extras computados server-side).
+        subtotalCLP: item.amount,
       }
     })
 

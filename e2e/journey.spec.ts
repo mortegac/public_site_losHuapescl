@@ -137,6 +137,81 @@ test.describe('/mis-reservas — order lookup portal', () => {
 })
 
 // ---------------------------------------------------------------------------
+// 4b. Flujo completo REAL (hits AppSync) — reproduce el bug reportado:
+//     formulario del programa → carro → checkout → confirmación.
+//     Crea datos de prueba en el backend. Se salta si no hay fechas publicadas.
+// ---------------------------------------------------------------------------
+
+test.describe('flujo completo de reserva (backend real)', () => {
+  const SLUG = 'cabalgata-picoteo'
+
+  test('agregar al carro desde el programa lleva a /reservar/carro con la línea', async ({ page }) => {
+    await page.goto(`/programas/${SLUG}#reserva`)
+
+    // Esperar a que carguen las fechas (botones con aria-pressed).
+    const dateButtons = page.locator('button[aria-pressed]')
+    try {
+      await expect(dateButtons.first()).toBeVisible({ timeout: 15_000 })
+    } catch {
+      test.skip(true, 'No hay fechas disponibles publicadas para el programa de prueba')
+    }
+    await dateButtons.first().click()
+
+    await page.getByPlaceholder('Tu nombre').fill('Test')
+    await page.getByPlaceholder('Tus apellidos').fill('E2E')
+    await page.getByPlaceholder('tu@email.com').fill('test-e2e@loshuapes.cl')
+    await page.getByPlaceholder('9 1234 5678').fill('999398171')
+    // Consent es el último checkbox del formulario.
+    await page.locator('input[type="checkbox"]').last().check()
+
+    await page.getByRole('button', { name: /Agregar a mi reserva/i }).click()
+
+    // Debe navegar al carro (no quedarse en el programa ni ir a /reservar catálogo).
+    await expect(page).toHaveURL(/\/reservar\/carro/, { timeout: 20_000 })
+
+    // La línea del programa debe aparecer (no el estado vacío ni error).
+    await expect(page.getByText(/No pudimos cargar tu carro/i)).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /Continuar con mis datos/i })).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('carro → checkout → confirmación genera un código LH-####', async ({ page }) => {
+    // Rehace el add-to-cart para tener cookie de carro en este contexto.
+    await page.goto(`/programas/${SLUG}#reserva`)
+    const dateButtons = page.locator('button[aria-pressed]')
+    try {
+      await expect(dateButtons.first()).toBeVisible({ timeout: 15_000 })
+    } catch {
+      test.skip(true, 'No hay fechas disponibles publicadas para el programa de prueba')
+    }
+    await dateButtons.first().click()
+    await page.getByPlaceholder('Tu nombre').fill('Test')
+    await page.getByPlaceholder('Tus apellidos').fill('E2E')
+    await page.getByPlaceholder('tu@email.com').fill('test-e2e@loshuapes.cl')
+    await page.getByPlaceholder('9 1234 5678').fill('999398171')
+    await page.locator('input[type="checkbox"]').last().check()
+    await page.getByRole('button', { name: /Agregar a mi reserva/i }).click()
+    await expect(page).toHaveURL(/\/reservar\/carro/, { timeout: 20_000 })
+
+    // Ir al checkout.
+    await page.getByRole('link', { name: /Continuar con mis datos/i }).click()
+    await expect(page).toHaveURL(/\/reservar\/checkout/, { timeout: 15_000 })
+
+    // Completar datos del titular + términos (checkout usa placeholder tu@correo.cl).
+    await page.getByPlaceholder('Tu nombre').fill('Test')
+    await page.getByPlaceholder('Tus apellidos').fill('E2E')
+    await page.getByPlaceholder('tu@correo.cl').fill('test-e2e@loshuapes.cl')
+    await page.getByPlaceholder('9 1234 5678').fill('999398171')
+    await page.locator('input[type="checkbox"]').last().check()
+
+    await page.getByRole('button', { name: /Confirmar reserva/i }).click()
+
+    // Confirmación con código LH-####.
+    await expect(page).toHaveURL(/\/reservar\/confirmacion/, { timeout: 20_000 })
+    await expect(page.getByText(/LH-\d{4}-[A-Z0-9]{5}/).first()).toBeVisible({ timeout: 15_000 })
+  })
+})
+
+// ---------------------------------------------------------------------------
 // 5. Accessibility smoke — single h1, no label-less inputs
 // ---------------------------------------------------------------------------
 

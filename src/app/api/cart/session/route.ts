@@ -39,12 +39,13 @@ export async function POST(req: NextRequest) {
 
   const res = NextResponse.json({ success: true })
 
-  // Set HttpOnly cookie — 2-hour expiry to cover the reservation window
+  // Set HttpOnly cookie — 2-hour expiry to cover the reservation window.
+  // path '/' para que llegue a /reservar/* y /api/* (checkout, order, carro).
   res.cookies.set('lh_cart_id', cartId, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    path: '/reservar',
+    path: '/',
     maxAge: 60 * 60 * 2, // 2 hours
   })
 
@@ -58,6 +59,6 @@ export async function POST(req: NextRequest) {
  */
 export async function DELETE() {
   const res = NextResponse.json({ success: true })
-  res.cookies.delete('lh_cart_id')
+  res.cookies.set('lh_cart_id', '', { httpOnly: true, path: '/', maxAge: 0 })
   return res
 }

@@ -33,7 +33,7 @@ interface ReservaFormProps {
   hasAsado?: boolean
 }
 
-type FormState = 'idle' | 'loading' | 'success' | 'checkout' | 'error'
+type FormState = 'idle' | 'loading' | 'redirecting' | 'error'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -147,7 +147,6 @@ export function ReservaForm({
   // Submit state
   const [formState, setFormState] = useState<FormState>('idle')
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null)
 
   // GA4: view_item fires when the form mounts (user is viewing this program's reservation form)
   useEffect(() => {
@@ -197,7 +196,8 @@ export function ReservaForm({
     if (personas < grupoMin || personas > grupoMax)
       next.personas = `El grupo debe ser entre ${grupoMin} y ${grupoMax} personas`
     if (!consent) next.consent = 'Debes aceptar la política de privacidad'
-    // fechaId is not strictly required (user can omit for open inquiry)
+    // Para agregar al carro se requiere una fecha disponible seleccionada.
+    if (!selectedFecha) next.fecha = 'Selecciona una fecha disponible'
     setErrors(next)
     return Object.keys(next).length === 0
   }
@@ -206,64 +206,42 @@ export function ReservaForm({
     e.preventDefault()
     if (!validate()) return
 
+    if (!selectedFecha) return
+
     setFormState('loading')
     setSubmitError(null)
 
     const payload: Record<string, unknown> = {
+      programaSlug,
       nombre: nombre.trim(),
       apellidos: apellidos.trim(),
       email: email.trim(),
       prefijo: prefijo.trim(),
       telefono: telefono.trim(),
       personas,
-      programa: programaNombre,
-      programaSlug,
+      programaFechaId: selectedFecha.id,
+      fecha: selectedFecha.fecha,
+      turno: selectedFecha.turno,
       mensaje: mensaje.trim(),
       consent: true,
     }
-
-    if (selectedFecha) {
-      payload.programaFechaId = selectedFecha.id
-      payload.fecha = selectedFecha.fecha
-      payload.turno = selectedFecha.turno
-    } else {
-      payload.fecha = new Date().toISOString().slice(0, 10) // fallback
-    }
-
-    if (hasAsado) {
-      payload.asado = asado ? 'si' : 'no'
-    }
+    if (hasAsado) payload.asado = asado
 
     try {
-      const res = await fetch('/api/reservas', {
+      const res = await fetch('/api/cart/add', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
-      const data = (await res.json()) as {
-        success: boolean
-        error?: string
-        checkoutUrl?: string | null
-      }
-      if (data.success) {
-        // GA4: add_to_cart — fires on successful reservation submission
-        track('add_to_cart', {
-          item_name: programaNombre,
-          quantity: personas,
-        })
-        if (data.checkoutUrl) {
-          setCheckoutUrl(data.checkoutUrl)
-          setFormState('checkout')
-          // Give the user a moment to read the state before redirecting
-          setTimeout(() => {
-            window.location.href = data.checkoutUrl!
-          }, 2000)
-        } else {
-          setFormState('success')
-        }
+      const data = (await res.json()) as { success: boolean; error?: string; cartId?: string }
+      if (data.success && data.cartId) {
+        // GA4: add_to_cart al agregar la experiencia al carro.
+        track('add_to_cart', { item_name: programaNombre, quantity: personas })
+        setFormState('redirecting')
+        window.location.href = '/reservar/carro'
       } else {
         setFormState('error')
-        setSubmitError(data.error ?? 'No se pudo enviar la solicitud.')
+        setSubmitError(data.error ?? 'No se pudo agregar al carro.')
       }
     } catch {
       setFormState('error')
@@ -271,70 +249,23 @@ export function ReservaForm({
     }
   }
 
-  // ── Checkout redirect state ───────────────────────────────────────────────
-  if (formState === 'checkout' && checkoutUrl) {
+  // ── Redirecting to cart ───────────────────────────────────────────────────
+  if (formState === 'redirecting') {
     return (
-      <div className="bg-forest text-cream p-8">
+      <div className="bg-forest text-cream p-8" role="status" aria-live="polite">
         <p className="font-ui text-xs tracking-widest uppercase text-ember mb-4">
-          Reserva recibida
+          Experiencia agregada
         </p>
         <h3 className="font-display text-2xl font-bold mb-3">
-          ¡Listo! Te redirigimos a MercadoPago
+          Te llevamos a tu reserva…
         </h3>
-        <p className="font-body text-cream/80 mb-6 leading-relaxed">
-          Tu solicitud de reserva fue recibida. En unos segundos te llevamos a la
-          pasarela de pago para confirmar tu reserva.
+        <p className="font-body text-cream/80 leading-relaxed">
+          Agregamos esta experiencia a tu carro. Si no te redirige automáticamente,{' '}
+          <Link href="/reservar/carro" className="text-ember underline">
+            abre tu carro aquí
+          </Link>
+          .
         </p>
-        <a
-          href={checkoutUrl}
-          className={cn(
-            'inline-flex items-center justify-center gap-2 font-ui font-semibold tracking-wide text-sm uppercase px-8 py-4 transition-colors duration-200',
-            'bg-ember text-cream hover:bg-ember/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-2'
-          )}
-        >
-          Ir a pagar con MercadoPago
-        </a>
-        <p className="mt-4 font-ui text-xs text-cream/50">
-          Si no eres redirigido automáticamente, haz clic en el botón de arriba.
-        </p>
-      </div>
-    )
-  }
-
-  // ── Success state (no checkout URL available) ─────────────────────────────
-  if (formState === 'success') {
-    return (
-      <div className="bg-forest text-cream p-8">
-        <p className="font-ui text-xs tracking-widest uppercase text-ember mb-4">
-          Solicitud enviada
-        </p>
-        <h3 className="font-display text-2xl font-bold mb-3">
-          ¡Gracias! Recibimos tu solicitud
-        </h3>
-        <p className="font-body text-cream/80 mb-6 leading-relaxed">
-          Te responderemos por email o WhatsApp en menos de 24 horas para confirmar
-          disponibilidad y coordinar los detalles de tu visita.
-        </p>
-        <button
-          type="button"
-          onClick={() => {
-            setFormState('idle')
-            setSelectedFechaId('')
-            setNombre('')
-            setApellidos('')
-            setEmail('')
-            setTelefono('')
-            setPersonas(grupoMin)
-            setAsado(false)
-            setMensaje('')
-            setConsent(false)
-            setErrors({})
-            setCheckoutUrl(null)
-          }}
-          className="font-ui text-sm text-ember hover:text-cream underline underline-offset-2 transition-colors"
-        >
-          Hacer otra consulta
-        </button>
       </div>
     )
   }
@@ -457,6 +388,12 @@ export function ReservaForm({
               </div>
             )}
           </div>
+        )}
+
+        {errors.fecha && (
+          <span role="alert" className="mt-3 block font-ui text-xs text-ember">
+            {errors.fecha}
+          </span>
         )}
       </div>
 
@@ -672,7 +609,7 @@ export function ReservaForm({
               aria-hidden="true"
             />
           )}
-          {formState === 'loading' ? 'Enviando…' : 'Enviar consulta de reserva'}
+          {formState === 'loading' ? 'Agregando…' : 'Agregar a mi reserva'}
         </button>
 
         <span className="font-ui text-xs text-muted">

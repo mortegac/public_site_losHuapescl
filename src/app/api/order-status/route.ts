@@ -61,7 +61,7 @@ const GET_GUEST_ORDER_STATUS = `
 export async function GET(req: NextRequest) {
   // Anti-enumeración: límite por IP (el código es la capability de consulta).
   // La respuesta ya es sin PII, pero esto frena el brute-force de códigos.
-  if (rateLimited(clientIp(req), 10, 60_000)) {
+  if (rateLimited(clientIp(req), 10, 60_000, 'order-status')) {
     return NextResponse.json(
       { success: false, error: 'Demasiadas consultas. Espera un momento.' },
       { status: 429 }

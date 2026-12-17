@@ -4,11 +4,14 @@
 
 const buckets = new Map<string, { count: number; ts: number }>();
 
-export function rateLimited(ip: string, limit = 10, windowMs = 60_000): boolean {
+// scope separa el presupuesto por ruta: así consultar el estado o agregar al carro
+// no agota el límite del checkout (antes compartían un único bucket por IP).
+export function rateLimited(ip: string, limit = 10, windowMs = 60_000, scope = ""): boolean {
+  const key = scope ? `${scope}:${ip}` : ip;
   const now = Date.now();
-  const e = buckets.get(ip);
+  const e = buckets.get(key);
   if (!e || now - e.ts > windowMs) {
-    buckets.set(ip, { count: 1, ts: now });
+    buckets.set(key, { count: 1, ts: now });
     return false;
   }
   if (e.count >= limit) return true;
