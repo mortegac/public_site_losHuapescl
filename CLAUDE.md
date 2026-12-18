@@ -4,6 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Marketing site for **Fundo Los Huapes** (horseback-riding + gastronomy tourism, southern Chile). Content is in Spanish.
 
+## ⚠️ CRITICAL — Alcance EXCLUSIVO: solo los huapes.cl
+
+**En esta instancia/entorno SOLO se pueden hacer cambios para el proyecto `los huapes.cl` y sus proyectos asociados autorizados (`loshuapes-backend`, `loshuapes-adminweb`, `public_site-loshuapes`).**
+
+NUNCA modificar, editar, crear, copiar archivos, commitear, pushear ni desplegar en ningún otro proyecto o repositorio (p. ej. `rutabrasil` / `public_site_rutabrasil`, `/Users/manu/_PROYECTOS/BRASIL`, u otros bajo `/Users/manu/_PROYECTOS` o `/Users/manu/_CODE`). Si una solicitud implica tocar otro proyecto, **DETENERSE y advertir al usuario** en vez de proceder.
+
 ## ⚠️ CRITICAL — AWS Deployment
 
 This site deploys to **Vercel**, not AWS. If any AWS command is ever run from this project, **NEVER use any AWS account other than `loshuapes` (account 015234162983)**.
