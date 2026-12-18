@@ -220,65 +220,30 @@ export async function POST(req: NextRequest) {
   }
 
   // ---------------------------------------------------------------------------
-  // Send email via Resend
+  // Notificación al staff vía AWS SES (mutación server-side sendContactNotification).
+  // Ya no depende de Resend: recipiente fijo (reservas@loshuapes.cl), reply-to = remitente.
   // ---------------------------------------------------------------------------
-  const apiKey = process.env.RESEND_API_KEY
-  if (!apiKey) {
-    return NextResponse.json({ success: false, error: 'Servicio no configurado.' }, { status: 503 })
-  }
-
-  const { Resend } = await import('resend')
-  const resend = new Resend(apiKey)
-
-  const esc = (s: unknown): string =>
-    String(s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;')
-
-  const escMultiline = (s: unknown): string =>
-    esc(s).replace(/\n/g, '<br>')
-
-  const row = (label: string, value: unknown) =>
-    `<tr><td><strong>${label}</strong></td><td>${esc(value)}</td></tr>`
-
-  const html = `
-    <h2>Nueva solicitud de reserva — Fundo Los Huapes</h2>
-    <table cellpadding="8" style="border-collapse:collapse;font-family:sans-serif;font-size:14px">
-      ${row('Nombre', body.nombre)}
-      ${body.apellidos ? row('Apellidos', body.apellidos) : ''}
-      ${row('Email', body.email)}
-      ${row('Teléfono', `${body.prefijo ?? ''} ${body.telefono}`)}
-      ${row('Fecha solicitada', body.fecha)}
-      ${row('Personas', body.personas)}
-      ${body.programa ? row('Programa', body.programa) : ''}
-      ${body.turno ? row('Turno', body.turno) : ''}
-      ${body.asado ? row('Asado acampado', body.asado) : ''}
-      ${body.programaFechaId ? row('ProgramaFecha ID', body.programaFechaId) : ''}
-      ${clienteId ? row('Cliente ID (AppSync)', clienteId) : ''}
-      ${reservaId ? row('Reserva ID (AppSync)', reservaId) : ''}
-      ${body.agencia ? row('Agencia', body.agencia) : ''}
-      ${body.mensaje ? `<tr><td><strong>Mensaje</strong></td><td>${escMultiline(body.mensaje)}</td></tr>` : ''}
-    </table>
+  const SEND_CONTACT = `
+    mutation Notify($nombre:String,$email:String,$telefono:String,$programa:String,$fecha:String,$personas:String,$agencia:String,$mensaje:String){
+      sendContactNotification(nombre:$nombre,email:$email,telefono:$telefono,programa:$programa,fecha:$fecha,personas:$personas,agencia:$agencia,mensaje:$mensaje){ ok }
+    }
   `
-
-  const { error } = await resend.emails.send({
-    from: 'reservas@loshuapes.cl',
-    to: 'reservas@loshuapes.cl',
-    replyTo: body.email,
-    subject: `Solicitud de reserva — ${body.nombre}`,
-    html,
-  })
-
-  if (error) {
-    if (isFormPost) return formRedirect('?error=envio')
-    return NextResponse.json({ success: false, error: 'No se pudo enviar el mensaje.' }, { status: 500 })
+  try {
+    await gql(SEND_CONTACT, {
+      nombre: String(body.nombre ?? ''),
+      email: String(body.email ?? ''),
+      telefono: `${body.prefijo ?? ''} ${body.telefono ?? ''}`.trim(),
+      programa: body.programa ? String(body.programa) : null,
+      fecha: body.fecha ? String(body.fecha) : null,
+      personas: body.personas != null ? String(body.personas) : null,
+      agencia: body.agencia ? String(body.agencia) : null,
+      mensaje: body.mensaje ? String(body.mensaje) : null,
+    })
+  } catch (err) {
+    console.error('[/api/reservas] notify (SES) error (non-fatal):', err)
   }
 
   if (isFormPost) {
-    // For no-JS fallback: redirect to gracias; payment link will be lost but that's acceptable
     return formRedirect('')
   }
   return NextResponse.json({
