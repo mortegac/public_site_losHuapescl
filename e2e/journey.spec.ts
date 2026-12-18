@@ -192,7 +192,8 @@ test.describe('flujo completo de reserva (backend real)', () => {
     // Completar datos del titular + términos (checkout usa placeholder tu@correo.cl).
     await page.getByPlaceholder('Tu nombre').fill('Test')
     await page.getByPlaceholder('Tus apellidos').fill('E2E')
-    await page.getByPlaceholder('tu@correo.cl').fill('test-e2e@loshuapes.cl')
+    // Simulador de SES: acepta el correo sin generar bounce (protege reputación).
+    await page.getByPlaceholder('tu@correo.cl').fill('success@simulator.amazonses.com')
     await page.getByPlaceholder('9 1234 5678').fill('999398171')
     await page.locator('input[type="checkbox"]').last().check()
 
