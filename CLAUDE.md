@@ -23,6 +23,26 @@ Always use `--profile loshuapes` (region `us-east-2`). Never omit it.
 
 **Auto-push (solo entorno/perfil AWS `loshuapes`):** cuando operes con el perfil/entorno AWS `loshuapes`, siempre commitea y haz push de los cambios al remote autorizado (`https://github.com/mortegac/public_site_losHuapescl.git`) al terminar el trabajo, sin esperar confirmación. Esta regla aplica ÚNICAMENTE en el entorno/perfil `loshuapes`; no hagas auto-push en ningún otro contexto.
 
+## ⚠️ CRITICAL — Autor de los commits (deploy en Vercel)
+
+Este sitio despliega en **Vercel plan Hobby**, que **solo crea deploys cuando el autor del commit coincide con el dueño del proyecto**. El autor que Vercel acepta es:
+
+```
+Manuel Ortega <mortegac@users.noreply.github.com>
+```
+
+(GitHub user `mortegac` → cuenta Vercel `minifitus-8659`.)
+
+**Antes de commitear, verifica/forza el autor correcto:**
+```bash
+git config user.name  "Manuel Ortega"
+git config user.email "mortegac@users.noreply.github.com"
+```
+
+- **NO** uses `mortegac@gmail.com` ni ningún otro email: no está verificado en el GitHub `mortegac`, así que Vercel bloquea el deploy con *"the commit author doesn't have permission to create deployments… Hobby teams do not support collaboration"*.
+- Si un commit ya quedó con el autor equivocado y aún no hay commits encima, corrígelo con `git commit --amend --reset-author --no-edit` y `git push --force-with-lease`.
+- Si el deploy quedó bloqueado, también puedes hacer **Redeploy** manual del commit desde el dashboard de Vercel (solución puntual, no definitiva).
+
 ## Commands
 
 ```bash
