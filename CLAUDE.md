@@ -23,21 +23,16 @@ Always use `--profile loshuapes` (region `us-east-2`). Never omit it.
 
 **Auto-push (solo entorno/perfil AWS `loshuapes`):** cuando operes con el perfil/entorno AWS `loshuapes`, siempre commitea y haz push de los cambios al remote autorizado (`https://github.com/mortegac/public_site_losHuapescl.git`) al terminar el trabajo, sin esperar confirmación. Esta regla aplica ÚNICAMENTE en el entorno/perfil `loshuapes`; no hagas auto-push en ningún otro contexto.
 
-## ⚠️ CRITICAL — Autor de los commits (deploy en Vercel)
+## ⚠️ CRITICAL — Deploy en Vercel (repo PÚBLICO)
 
-Este sitio despliega en **Vercel plan Hobby**. Vercel atribuye el deploy de un push a **la cuenta que tiene el email del autor del commit**; si ese email no es el de la cuenta dueña del proyecto, bloquea el deploy con *"the commit author doesn't have permission… Hobby teams do not support collaboration"* / *"<user> is not a member of this team"*.
+Este sitio despliega en **Vercel plan Hobby**. En Hobby, los deploys por `git push` de un **repo privado** se bloquean si el autor del commit no es la cuenta dueña del proyecto (*"the commit author did not have contributing access… Hobby does not support collaboration for private repositories"*). La cuenta Vercel dueña es **Manuel Ortega Carcamo (`mortega@apgca.cl`)**, ligada a un GitHub distinto de `mortegac` (dueño del repo), así que ningún email de autor lo desbloqueaba.
 
-La cuenta de Vercel dueña del proyecto es **Manuel Ortega Carcamo** con email **`mortega@apgca.cl`**. Por eso el autor del commit DEBE usar ese email:
+**Resolución aplicada: el repositorio `mortegac/public_site_losHuapescl` se dejó PÚBLICO.** En repos públicos, Hobby despliega commits de cualquier autor → ya no hay bloqueo.
 
-```bash
-git config user.name  "Manuel Ortega Carcamo"
-git config user.email "mortega@apgca.cl"
-```
-
-- **NO** uses `mortegac@users.noreply.github.com` ni `mortegac@gmail.com`: Vercel los asocia a otra identidad (`minifitus-8659`) que no es dueña del proyecto → bloquea.
-- El email del autor es solo metadata del commit; no necesita estar verificado en GitHub, solo debe **coincidir con el email de la cuenta Vercel** (`mortega@apgca.cl`).
-- Si un commit quedó con el autor equivocado y no hay commits encima: `git commit --amend --reset-author --no-edit` + `git push --force-with-lease`.
-- Alternativa puntual: **Redeploy** manual del commit desde el dashboard de Vercel (ignora el filtro de autor).
+- **MANTENER el repo público.** Si vuelve a privado, los deploys se bloquearán de nuevo (habría que: reconectar el GitHub `mortegac` a la cuenta Vercel, reimportar el proyecto bajo esa cuenta, o pasar a Pro).
+- **NUNCA commitear secretos** (el repo es visible). Los secretos van en **Vercel env vars** (`APPSYNC_URL`, `APPSYNC_API_KEY`, `NEXT_PUBLIC_MP_ENABLED`, …) y en **AWS** (Secrets Manager / Amplify). `.env*` está en `.gitignore` — no lo quites.
+- Autor de commits configurado: `Manuel Ortega Carcamo <mortega@apgca.cl>` (ya no es crítico con el repo público, pero se mantiene por consistencia).
+- Alternativa puntual si un deploy queda bloqueado: **Redeploy** manual desde el dashboard de Vercel.
 
 ## Commands
 
