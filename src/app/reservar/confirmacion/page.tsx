@@ -13,6 +13,7 @@ import { ReservaStepper } from '@/components/ReservaStepper'
 import { formatCLP, formatFechaES, TURNO_LABEL } from '@/lib/format'
 import type { OrderStatusResult } from '@/app/api/order-status/route'
 import { PurchaseTracker } from './PurchaseTracker'
+import { RetryPaymentButton } from './RetryPaymentButton'
 
 // Disable static prerender — reads dynamic search params (Next.js 16 cacheComponents compatible)
 export const instant = false
@@ -111,9 +112,13 @@ function ReservaLineRow({
 
 interface VoucherCardProps {
   order: OrderStatusResult
+  mpStatus?: string | null
 }
 
-function VoucherCard({ order }: VoucherCardProps) {
+function VoucherCard({ order, mpStatus }: VoucherCardProps) {
+  const isPaid = String(order.estado).toUpperCase() === 'PAID'
+  const isRejected = !isPaid && mpStatus === 'failure'
+  const mpEnabled = process.env.NEXT_PUBLIC_MP_ENABLED === 'true'
   return (
     <div
       className="rv-panel overflow-hidden p-0"
@@ -142,25 +147,42 @@ function VoucherCard({ order }: VoucherCardProps) {
 
       {/* Body */}
       <div className="p-6 lg:p-8 bg-[var(--rv-paper)]">
-        {/* GA4 purchase event — fires once per publicCode per browser session */}
-        <PurchaseTracker publicCode={order.publicCode} totalCLP={order.totalCLP} />
+        {/* GA4 purchase event — solo cuando el pago está confirmado */}
+        {isPaid && <PurchaseTracker publicCode={order.publicCode} totalCLP={order.totalCLP} />}
         <PendingIcon />
 
         {/* State label */}
-        <span className="inline-flex items-center gap-1.5 bg-[var(--rv-gold)] text-[#76531d] text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
-          Pendiente de pago
-        </span>
+        {isPaid ? (
+          <span className="inline-flex items-center gap-1.5 bg-[#d6ebd8] text-[#1f5a2c] text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
+            Pago confirmado
+          </span>
+        ) : isRejected ? (
+          <span className="inline-flex items-center gap-1.5 bg-[#f3d6d2] text-[#8a2f22] text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
+            Pago no completado
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 bg-[var(--rv-gold)] text-[#76531d] text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
+            Pendiente de pago
+          </span>
+        )}
 
         <h2
           className="font-display text-2xl font-bold text-[var(--rv-forest)] mb-3 leading-tight lg:text-3xl"
           aria-live="polite"
         >
-          Tu reserva está registrada
+          {isPaid
+            ? '¡Tu reserva está confirmada!'
+            : isRejected
+              ? 'Tu pago no se completó'
+              : 'Tu reserva está registrada'}
         </h2>
 
         <p className="text-sm text-[var(--rv-muted)] leading-relaxed mb-6 max-w-md">
-          Recibimos tus datos y hemos reservado el cupo. Aún no está confirmada
-          definitivamente: te contactaremos para completar el pago.
+          {isPaid
+            ? 'Recibimos tu pago y confirmamos tu reserva. Te enviamos los detalles por correo.'
+            : isRejected
+              ? 'No pudimos procesar tu pago. Tu cupo sigue reservado por un momento; puedes reintentar el pago o escribirnos.'
+              : 'Recibimos tus datos y hemos reservado el cupo. Aún no está confirmada definitivamente: te contactaremos para completar el pago.'}
         </p>
 
         {/* Reservas */}
@@ -186,22 +208,55 @@ function VoucherCard({ order }: VoucherCardProps) {
         {/* Total */}
         <div className="rv-divider" />
         <div className="rv-total mb-6">
-          <span>Total a pagar</span>
+          <span>{isPaid ? 'Total pagado' : 'Total a pagar'}</span>
           <strong>{formatCLP(order.totalCLP)}</strong>
         </div>
 
-        {/* Payment pending note */}
-        <div className="rv-notice rv-notice--warn mb-6">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="w-[19px] h-[19px] flex-none mt-0.5" aria-hidden="true">
-            <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
-          </svg>
-          <span className="text-sm leading-relaxed">
-            <strong className="block text-xs uppercase tracking-wide mb-1">MercadoPago no habilitado aún</strong>
-            El pago en línea estará disponible próximamente. Te contactaremos por
-            correo o WhatsApp para coordinar el pago y confirmar definitivamente
-            tu reserva en el Fundo Los Huapes.
-          </span>
-        </div>
+        {/* Nota de estado de pago */}
+        {isPaid ? (
+          <div className="rv-notice mb-6">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="w-[19px] h-[19px] flex-none mt-0.5" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5"/>
+            </svg>
+            <span className="text-sm leading-relaxed">
+              <strong className="block text-xs uppercase tracking-wide mb-1">Pago confirmado</strong>
+              Tu reserva quedó confirmada. Enviamos el comprobante a tu correo.
+            </span>
+          </div>
+        ) : mpEnabled ? (
+          <div className="rv-notice rv-notice--warn mb-6">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="w-[19px] h-[19px] flex-none mt-0.5" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+            </svg>
+            <span className="text-sm leading-relaxed">
+              <strong className="block text-xs uppercase tracking-wide mb-1">
+                {isRejected ? 'El pago no se completó' : 'Pago pendiente'}
+              </strong>
+              {isRejected
+                ? 'Puedes reintentar el pago desde el botón de abajo o escribirnos para ayudarte.'
+                : 'Estamos confirmando tu pago. Si ya pagaste, en breve verás tu reserva confirmada.'}
+            </span>
+          </div>
+        ) : (
+          <div className="rv-notice rv-notice--warn mb-6">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="w-[19px] h-[19px] flex-none mt-0.5" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+            </svg>
+            <span className="text-sm leading-relaxed">
+              <strong className="block text-xs uppercase tracking-wide mb-1">Pago por coordinar</strong>
+              El pago en línea estará disponible próximamente. Te contactaremos por
+              correo o WhatsApp para coordinar el pago y confirmar definitivamente
+              tu reserva en el Fundo Los Huapes.
+            </span>
+          </div>
+        )}
+
+        {/* Reintentar pago (MP habilitado y no pagado) */}
+        {mpEnabled && !isPaid && (
+          <div className="mb-6">
+            <RetryPaymentButton publicCode={order.publicCode} />
+          </div>
+        )}
 
         {/* Actions */}
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
@@ -304,6 +359,7 @@ export default async function ConfirmacionPage({
 }) {
   const params = await searchParams
   const code = typeof params.order === 'string' ? params.order.trim() : null
+  const mpStatus = typeof params.status === 'string' ? params.status.trim() : null
 
   let order: OrderStatusResult | null = null
 
@@ -318,7 +374,7 @@ export default async function ConfirmacionPage({
 
       <div className="mx-auto max-w-2xl px-4 sm:px-6 py-10 lg:py-14">
         {order ? (
-          <VoucherCard order={order} />
+          <VoucherCard order={order} mpStatus={mpStatus} />
         ) : (
           <ConfirmationFallback code={code} />
         )}

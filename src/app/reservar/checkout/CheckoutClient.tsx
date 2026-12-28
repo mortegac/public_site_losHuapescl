@@ -234,7 +234,27 @@ export function CheckoutClient({ summary, cartId, termsVersion }: CheckoutClient
       const data = (await res.json()) as OrderResponse
 
       if (data.success && data.publicCode) {
-        window.location.href = `/reservar/confirmacion?order=${encodeURIComponent(data.publicCode)}`
+        const code = data.publicCode
+        // Si MercadoPago está habilitado, iniciamos el pago y redirigimos a la
+        // pasarela. Si falla el inicio o no está habilitado, caemos al flujo
+        // "pendiente de pago" (página de confirmación).
+        if (process.env.NEXT_PUBLIC_MP_ENABLED === 'true') {
+          try {
+            const payRes = await fetch('/api/mercadopago/start', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ publicCode: code, email: email.trim() }),
+            })
+            const payData = (await payRes.json()) as { success: boolean; initPoint?: string }
+            if (payData.success && payData.initPoint) {
+              window.location.href = payData.initPoint
+              return
+            }
+          } catch {
+            // cae al flujo de confirmación pendiente
+          }
+        }
+        window.location.href = `/reservar/confirmacion?order=${encodeURIComponent(code)}`
         return
       }
 
