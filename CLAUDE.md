@@ -34,6 +34,30 @@ Este sitio despliega en **Vercel plan Hobby**. En Hobby, los deploys por `git pu
 - Autor de commits configurado: `Manuel Ortega Carcamo <mortega@apgca.cl>` (ya no es crítico con el repo público, pero se mantiene por consistencia).
 - Alternativa puntual si un deploy queda bloqueado: **Redeploy** manual desde el dashboard de Vercel.
 
+### Fórmula para commitear y desplegar (verificada ✅)
+
+El repo es **público** → cualquier autor despliega en Hobby. Flujo estándar:
+
+```bash
+# 1) Autor (se mantiene por consistencia; no es crítico con repo público)
+git config user.name  "Manuel Ortega Carcamo"
+git config user.email "mortega@apgca.cl"
+
+# 2) Nunca agregar secretos (.env* está en .gitignore)
+git add -A
+git commit -m "<tipo>: <descripcion>"
+
+# 3) Push a main → dispara el deploy de producción en Vercel
+git push origin HEAD
+```
+
+Verificación: en Vercel, el deploy del commit debe quedar **Ready** (verde) en *Deployments*. Último verificado funcionando: commit `03dff09` → **Ready**, Production.
+
+Checklist antes de push:
+- [ ] Repo sigue **público** (`gh repo view mortegac/public_site_losHuapescl --json visibility` → `PUBLIC`).
+- [ ] `npm run build` pasa localmente.
+- [ ] Sin secretos en el diff (van en Vercel env vars / AWS).
+
 ## Commands
 
 ```bash
