@@ -25,23 +25,19 @@ Always use `--profile loshuapes` (region `us-east-2`). Never omit it.
 
 ## ⚠️ CRITICAL — Autor de los commits (deploy en Vercel)
 
-Este sitio despliega en **Vercel plan Hobby**, que **solo crea deploys cuando el autor del commit coincide con el dueño del proyecto**. El autor que Vercel acepta es:
+Este sitio despliega en **Vercel plan Hobby**. Vercel atribuye el deploy de un push a **la cuenta que tiene el email del autor del commit**; si ese email no es el de la cuenta dueña del proyecto, bloquea el deploy con *"the commit author doesn't have permission… Hobby teams do not support collaboration"* / *"<user> is not a member of this team"*.
 
-```
-Manuel Ortega <mortegac@users.noreply.github.com>
-```
+La cuenta de Vercel dueña del proyecto es **Manuel Ortega Carcamo** con email **`mortega@apgca.cl`**. Por eso el autor del commit DEBE usar ese email:
 
-(GitHub user `mortegac` → cuenta Vercel `minifitus-8659`.)
-
-**Antes de commitear, verifica/forza el autor correcto:**
 ```bash
-git config user.name  "Manuel Ortega"
-git config user.email "mortegac@users.noreply.github.com"
+git config user.name  "Manuel Ortega Carcamo"
+git config user.email "mortega@apgca.cl"
 ```
 
-- **NO** uses `mortegac@gmail.com` ni ningún otro email: no está verificado en el GitHub `mortegac`, así que Vercel bloquea el deploy con *"the commit author doesn't have permission to create deployments… Hobby teams do not support collaboration"*.
-- Si un commit ya quedó con el autor equivocado y aún no hay commits encima, corrígelo con `git commit --amend --reset-author --no-edit` y `git push --force-with-lease`.
-- Si el deploy quedó bloqueado, también puedes hacer **Redeploy** manual del commit desde el dashboard de Vercel (solución puntual, no definitiva).
+- **NO** uses `mortegac@users.noreply.github.com` ni `mortegac@gmail.com`: Vercel los asocia a otra identidad (`minifitus-8659`) que no es dueña del proyecto → bloquea.
+- El email del autor es solo metadata del commit; no necesita estar verificado en GitHub, solo debe **coincidir con el email de la cuenta Vercel** (`mortega@apgca.cl`).
+- Si un commit quedó con el autor equivocado y no hay commits encima: `git commit --amend --reset-author --no-edit` + `git push --force-with-lease`.
+- Alternativa puntual: **Redeploy** manual del commit desde el dashboard de Vercel (ignora el filtro de autor).
 
 ## Commands
 
