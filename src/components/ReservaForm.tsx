@@ -14,7 +14,7 @@
  * On success → redirect to /reservar/carro.
  */
 
-import { useEffect, useState, useId } from 'react'
+import { useEffect, useState, useId, useRef } from 'react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { track } from '@/lib/ga'
@@ -151,7 +151,6 @@ export function ReservaForm({
   programaSlug,
   programaNombre,
   precio,
-  grupoMin = 5,
   grupoMax = 10,
   hasAsado = false,
 }: ReservaFormProps) {
@@ -166,9 +165,24 @@ export function ReservaForm({
   // Form fields — SOLO datos de la experiencia. Los datos del titular se piden
   // una sola vez en el paso "Mis datos" (checkout), no aquí.
   const [selectedFechaId, setSelectedFechaId] = useState<string>('')
-  const [personas, setPersonas] = useState(grupoMin)
+  // Mínimo 1 participante (sin validación de rango que bloquee).
+  const [personas, setPersonas] = useState(1)
   const [asado, setAsado] = useState(false)
   const [mensaje, setMensaje] = useState('')
+
+  // Al elegir una fecha, desplaza la página hasta el panel "Participantes".
+  const participantesRef = useRef<HTMLElement>(null)
+  function selectFecha(fid: string) {
+    setSelectedFechaId((prev) => {
+      const next = prev === fid ? '' : fid
+      if (next) {
+        setTimeout(() => {
+          participantesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }, 80)
+      }
+      return next
+    })
+  }
 
   // Validation errors
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -215,8 +229,7 @@ export function ReservaForm({
 
   function validate(): boolean {
     const next: Record<string, string> = {}
-    if (personas < grupoMin || personas > grupoMax)
-      next.personas = `El grupo debe ser entre ${grupoMin} y ${grupoMax} personas`
+    // Sin validación de rango de participantes (mínimo 1, sin bloqueo por máximo).
     if (!selectedFecha) next.fecha = 'Selecciona una fecha disponible'
     setErrors(next)
     return Object.keys(next).length === 0
@@ -363,9 +376,7 @@ export function ReservaForm({
                         <button
                           key={f.id}
                           type="button"
-                          onClick={() =>
-                            setSelectedFechaId((prev) => (prev === f.id ? '' : f.id))
-                          }
+                          onClick={() => selectFecha(f.id)}
                           className={cn('rv-date-card', isSelected && 'rv-date-card--selected')}
                           aria-pressed={isSelected}
                           aria-label={accessibleName}
@@ -438,28 +449,23 @@ export function ReservaForm({
       </section>
 
       {/* ── Panel: Participantes ────────────────────────────────────────── */}
-      <section className="rv-panel mb-4" aria-labelledby={id('participantes-heading')}>
+      <section ref={participantesRef} className="rv-panel mb-4 scroll-mt-24" aria-labelledby={id('participantes-heading')}>
         <div className="flex items-center justify-between gap-4 mb-1">
           <div>
             <h2 id={id('participantes-heading')} className="font-display text-[1.5rem] font-bold text-[var(--rv-forest)]">
               Participantes
             </h2>
             <p className="text-sm text-[var(--rv-muted)] mt-1">
-              Mínimo {grupoMin} · máximo {grupoMax} personas
+              Mínimo 1 · máximo {grupoMax} personas
             </p>
-            {errors.personas && (
-              <span role="alert" className="block text-xs text-[#963a31] mt-1">
-                {errors.personas}
-              </span>
-            )}
           </div>
 
           <div className="rv-counter" role="group" aria-labelledby={id('participantes-heading')}>
             <button
               type="button"
               className="rv-counter-btn"
-              onClick={() => setPersonas((prev) => Math.max(grupoMin, prev - 1))}
-              disabled={personas <= grupoMin}
+              onClick={() => setPersonas((prev) => Math.max(1, prev - 1))}
+              disabled={personas <= 1}
               aria-label="Disminuir número de participantes"
             >
               −
