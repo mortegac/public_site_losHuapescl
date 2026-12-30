@@ -92,6 +92,35 @@ function monthLabel(ym: string): string {
   return `${months[parseInt(month) - 1]} ${year}`
 }
 
+/** Returns the Spanish weekday name for an ISO date string "YYYY-MM-DD". */
+function weekdayES(iso: string): string {
+  // Parse as local noon to avoid any UTC offset shifting the date
+  const [year, month, day] = iso.split('-').map(Number)
+  const date = new Date(year, month - 1, day, 12, 0, 0)
+  const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
+  return days[date.getDay()]
+}
+
+/** Returns the Spanish month name (lowercase) for an ISO date string "YYYY-MM-DD". */
+function monthNameES(iso: string): string {
+  const month = parseInt(iso.split('-')[1], 10)
+  const months = [
+    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+    'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+  ]
+  return months[month - 1]
+}
+
+/** Returns just the day-of-month number (no leading zero) from an ISO date string. */
+function dayNumber(iso: string): string {
+  return String(parseInt(iso.split('-')[2], 10))
+}
+
+/** Returns the 4-digit year from an ISO date string. */
+function isoYear(iso: string): string {
+  return iso.split('-')[0]
+}
+
 // ---------------------------------------------------------------------------
 // Shield icon
 // ---------------------------------------------------------------------------
@@ -310,37 +339,81 @@ export function ReservaForm({
 
         {!fechasLoading && !fechasError && hasAvailability && (
           <div className="space-y-5">
-            {Array.from(grouped.entries()).map(([ym, items]) => (
-              <div key={ym}>
-                <p className="text-xs font-semibold uppercase tracking-widest text-[var(--rv-muted)] mb-3">
-                  {monthLabel(ym)}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {items.map((f) => {
-                    const isSelected = selectedFechaId === f.id
-                    return (
-                      <button
-                        key={f.id}
-                        type="button"
-                        onClick={() =>
-                          setSelectedFechaId((prev) => (prev === f.id ? '' : f.id))
-                        }
-                        className="rv-date-chip"
-                        aria-pressed={isSelected}
-                      >
-                        <span className="rv-date-chip__label">
-                          {formatFecha(f.fecha)}
-                        </span>
-                        <span className="rv-date-chip__sub">
-                          {TURNO_LABEL[f.turno] ?? f.turno} · {f.cuposDisponibles} cupo
-                          {f.cuposDisponibles !== 1 ? 's' : ''}
-                        </span>
-                      </button>
-                    )
-                  })}
+            {Array.from(grouped.entries()).map(([ym, items]) => {
+              // Detect year boundary: show year on cards whose year differs from
+              // the month-group label year (edge case: group spans Dec→Jan).
+              const groupYear = ym.split('-')[0]
+              return (
+                <div key={ym}>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-[var(--rv-muted)] mb-3">
+                    {monthLabel(ym)}
+                  </p>
+                  <div className="rv-date-grid">
+                    {items.map((f) => {
+                      const isSelected = selectedFechaId === f.id
+                      const weekday = weekdayES(f.fecha)
+                      const day = dayNumber(f.fecha)
+                      const month = monthNameES(f.fecha)
+                      const year = isoYear(f.fecha)
+                      const turnoLabel = TURNO_LABEL[f.turno] ?? f.turno
+                      const cupos = f.cuposDisponibles
+                      const accessibleName = `${weekday} ${day} de ${month}${year !== groupYear ? ` de ${year}` : ''}, ${turnoLabel}, ${cupos} cupo${cupos !== 1 ? 's' : ''}`
+
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() =>
+                            setSelectedFechaId((prev) => (prev === f.id ? '' : f.id))
+                          }
+                          className={cn('rv-date-card', isSelected && 'rv-date-card--selected')}
+                          aria-pressed={isSelected}
+                          aria-label={accessibleName}
+                        >
+                          {/* Top bar: weekday + decorative rings */}
+                          <span className="rv-date-card__header" aria-hidden="true">
+                            {/* Faux binder rings — purely decorative */}
+                            <span className="rv-date-card__rings" aria-hidden="true">
+                              <span className="rv-date-card__ring" />
+                              <span className="rv-date-card__ring" />
+                            </span>
+                            <span className="rv-date-card__weekday">{weekday}</span>
+                          </span>
+
+                          {/* Body: big day number + "de mes" */}
+                          <span className="rv-date-card__body" aria-hidden="true">
+                            <span className="rv-date-card__day">{day}</span>
+                            <span className="rv-date-card__month">
+                              de {month}
+                              {year !== groupYear && (
+                                <span className="rv-date-card__year">{year}</span>
+                              )}
+                            </span>
+                          </span>
+
+                          {/* Footer pill: turno + cupos */}
+                          <span className="rv-date-card__footer" aria-hidden="true">
+                            <span className="rv-date-card__turno">{turnoLabel}</span>
+                            <span className="rv-date-card__cupos">
+                              {cupos} cupo{cupos !== 1 ? 's' : ''}
+                            </span>
+                          </span>
+
+                          {/* Selected checkmark overlay */}
+                          {isSelected && (
+                            <span className="rv-date-card__check" aria-hidden="true">
+                              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" width={12} height={12}>
+                                <path d="M2 6.5l3 3 5-5" />
+                              </svg>
+                            </span>
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
 
             {selectedFecha && (
               <div className="rv-notice">

@@ -359,47 +359,219 @@ textarea.rv-input { min-height: 90px; resize: vertical; }
   letter-spacing: 0.04em;
 }
 
-/* ── Date chip (available date selector) ───────────────────────────────── */
-.rv-date-chip {
+/* ── Date card grid (available date selector) ───────────────────────────── */
+
+/* Responsive grid: cards at ~120px min, wrapping naturally */
+.rv-date-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ── Individual calendar-page card ─────────────────────────────────────── */
+.rv-date-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 10px 14px;
-  border: 1px solid var(--rv-line);
-  border-radius: var(--rv-radius-sm);
-  background: white;
-  color: var(--rv-text);
+  align-items: stretch;
+  width: 112px;
+  border-radius: 10px;
+  border: 1.5px solid var(--rv-line);
+  background: #fff;
+  overflow: hidden;
   cursor: pointer;
-  text-align: left;
-  transition: border-color 0.15s, background 0.15s;
+  text-align: center;
+  padding: 0;
+  /* Smooth lift + shadow on interaction */
+  box-shadow: 0 2px 6px rgba(26, 52, 40, 0.06);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.15s ease;
 }
 
-.rv-date-chip:hover:not(:disabled):not([aria-pressed="true"]) {
+/* Hover: lift card off the surface */
+.rv-date-card:hover:not([aria-pressed="true"]) {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(26, 52, 40, 0.13);
   border-color: var(--rv-leaf);
-  box-shadow: 0 0 0 1px var(--rv-leaf);
 }
 
-.rv-date-chip[aria-pressed="true"] {
-  background: var(--rv-forest);
-  border-color: var(--rv-forest);
-  color: #fff;
+/* Focus ring — high-visibility, keyboard accessible */
+.rv-date-card:focus-visible {
+  outline: 3px solid var(--rv-terra);
+  outline-offset: 3px;
 }
 
-.rv-date-chip[aria-pressed="true"] .rv-date-chip__sub {
-  color: rgba(255,255,255,0.75);
+/* ── Selected state ─────────────────────────────────────────────────────── */
+.rv-date-card--selected {
+  border-color: var(--rv-terra);
+  box-shadow:
+    0 0 0 2px var(--rv-terra),
+    0 6px 20px rgba(192, 92, 40, 0.18);
+  transform: translateY(-2px);
 }
 
-.rv-date-chip__label {
-  font-size: 0.88rem;
-  font-weight: 600;
-  line-height: 1.2;
+/* ── Top header bar ─────────────────────────────────────────────────────── */
+.rv-date-card__header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 10px 8px 7px;
+  /* Forest gradient — subtle two-stop */
+  background: linear-gradient(160deg, #264d3a 0%, var(--rv-forest) 100%);
+  min-height: 44px;
 }
 
-.rv-date-chip__sub {
-  font-size: 0.75rem;
+/* Selected: header turns terra/ember */
+.rv-date-card--selected .rv-date-card__header {
+  background: linear-gradient(160deg, #d4713a 0%, var(--rv-terra) 100%);
+}
+
+/* ── Weekday label in header ────────────────────────────────────────────── */
+.rv-date-card__weekday {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  /* White on the dark header — contrast ≥ 7:1 */
+  color: rgba(255, 255, 255, 0.92);
+  line-height: 1;
+}
+
+/* ── Decorative binder rings ────────────────────────────────────────────── */
+.rv-date-card__rings {
+  position: absolute;
+  top: -5px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  pointer-events: none;
+  /* aria-hidden is set in JSX */
+}
+
+.rv-date-card__ring {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+/* ── Card body: big day + month ─────────────────────────────────────────── */
+.rv-date-card__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 6px 4px;
+  flex: 1;
+  background: #fff;
+}
+
+/* Big day number */
+.rv-date-card__day {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--rv-forest);
+  letter-spacing: -0.03em;
+}
+
+.rv-date-card--selected .rv-date-card__day {
+  color: var(--rv-terra);
+}
+
+/* "de diciembre" label */
+.rv-date-card__month {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-family: var(--font-ui);
+  font-size: 0.65rem;
   color: var(--rv-muted);
-  line-height: 1.2;
+  line-height: 1.25;
+  margin-top: 2px;
+}
+
+/* Optional year (shown when date crosses year boundary) */
+.rv-date-card__year {
+  display: block;
+  font-size: 0.6rem;
+  color: var(--rv-muted);
+  opacity: 0.75;
+}
+
+/* ── Footer pill: turno + cupos ─────────────────────────────────────────── */
+.rv-date-card__footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 6px 8px;
+  background: var(--rv-ivory);
+  border-top: 1px solid var(--rv-line);
+}
+
+.rv-date-card--selected .rv-date-card__footer {
+  background: #fef3ec;
+  border-top-color: rgba(192, 92, 40, 0.2);
+}
+
+.rv-date-card__turno {
+  font-family: var(--font-ui);
+  font-size: 0.63rem;
+  font-weight: 700;
+  color: var(--rv-forest);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.rv-date-card--selected .rv-date-card__turno {
+  color: var(--rv-terra);
+}
+
+.rv-date-card__cupos {
+  font-family: var(--font-ui);
+  font-size: 0.6rem;
+  color: var(--rv-muted);
+  line-height: 1;
+}
+
+/* ── Selected checkmark badge ───────────────────────────────────────────── */
+.rv-date-card__check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--rv-terra);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+/* ── Reduced-motion: skip lift/shadow transitions ───────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .rv-date-card {
+    transition: border-color 0.15s ease;
+  }
+
+  .rv-date-card:hover:not([aria-pressed="true"]),
+  .rv-date-card--selected {
+    transform: none;
+  }
 }
 
 /* ── Extra (add-on) option ──────────────────────────────────────────────── */
